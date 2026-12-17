@@ -38,14 +38,14 @@ visual direction — read and preserve them on every subsequent build; do not
 re-derive a new direction. The first UI pass must fill these fields in as
 part of that build, not leave them as an empty template.
 
-- Product mode: `operate` | `read` | `persuade` | `experience`
-- Audience and cadence:
-- Visual world (name + the feeling it creates):
-- Palette family + neutral undertone:
-- Type treatment:
-- Composition:
-- Shape language:
-- Anti-references (defaults this app must not drift toward):
+- Product mode: `experience`
+- Audience and cadence: Curious learners exploring stars interactively.
+- Visual world (name + the feeling it creates): Digital observatory; atmospheric, precise, and exploratory.
+- Palette family + neutral undertone: Violet accents, warm stellar light, and near-black blue-violet neutrals.
+- Type treatment: Clean compact sans-serif with technical uppercase annotations.
+- Composition: Instrument-like panels around a luminous central star and diagram, with a horizontal life-stage timeline.
+- Shape language: Crisp, lightly rounded panels and fine orbital lines.
+- Anti-references (defaults this app must not drift toward): Generic gray SaaS dashboards, playful cartoon space, or marketing-first landing pages.
 
 ## Agent-Native is structural, not visual
 
