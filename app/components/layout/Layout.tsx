@@ -1,5 +1,7 @@
 import { HeaderActionsProvider } from "@agent-native/toolkit/app-shell";
 
+import { StarLabNavigation } from "@/components/layout/StarLabNavigation";
+
 interface LayoutProps {
   children: React.ReactNode;
 }
@@ -18,7 +20,8 @@ interface LayoutProps {
 export function Layout({ children }: LayoutProps) {
   return (
     <HeaderActionsProvider>
-      <div className="flex h-screen w-full flex-col overflow-hidden bg-background text-foreground">
+      <div className="sl-app-shell flex h-screen w-full flex-col overflow-hidden bg-background text-foreground">
+        <StarLabNavigation />
         <main className="agent-native-app-main min-w-0 flex-1 overflow-y-auto overscroll-contain">
           {children}
         </main>
