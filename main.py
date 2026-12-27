@@ -1338,64 +1338,76 @@ def voice_trainer_ui():
                 st.write("• Pull chin over bar")
                 st.write("• Controlled descent")
     
-    # Training Mode with Camera (Cloud-Compatible using st.camera_input)
-    if st.session_state.workout_config["training_active"]:
-        st.subheader("🎯 Live Training Session")
-        
-        # Instructions for cloud mode
-        st.info("📸 **Cloud Mode**: Capture frames using the camera below. Click the camera button to analyze your form!")
-        
-        # Initialize session state for rep counting
-        if "rep_count" not in st.session_state:
-            st.session_state.rep_count = 0
-        if "last_feedback_time" not in st.session_state:
-            st.session_state.last_feedback_time = 0
-        if "form_correction_count" not in st.session_state:
-            st.session_state.form_correction_count = 0
-        if "frame_history" not in st.session_state:
-            st.session_state.frame_history = []
-        if "last_angle" not in st.session_state:
-            st.session_state.last_angle = 0
-        if "current_analysis" not in st.session_state:
-            st.session_state.current_analysis = None
-        if "total_frames_analyzed" not in st.session_state:
-            st.session_state.total_frames_analyzed = 0
 
-        # Layout: Camera input and results side by side
+    # LIVE_CAMERA_UPGRADE
+    if st.session_state.workout_config["training_active"]:
+        import time
+
+        st.subheader("🎯 Live Training Session")
+
+        camera_mode = "Live Camera (Mac/Local)"
+
+        defaults = {
+            "rep_count": 0,
+            "last_feedback_time": 0,
+            "form_correction_count": 0,
+            "frame_history": [],
+            "last_angle": 0,
+            "current_analysis": None,
+            "total_frames_analyzed": 0
+        }
+
+        for key, value in defaults.items():
+            if key not in st.session_state:
+                st.session_state[key] = value
+
+        if camera_mode == "Live Camera (Mac/Local)":
+            st.info(
+                "Live camera mode: Your movements will be "
+                "captured and analyzed automatically."
+            )
+        else:
+            st.info(
+                "Cloud mode: Click Take Photo to analyze your form."
+            )
+
         cam_col, result_col = st.columns([1, 1])
-        
+
+        camera_image = None
+
         with cam_col:
             st.markdown("### 📷 Camera Feed")
-            # Use st.camera_input for cloud-compatible camera access
-            camera_image = st.camera_input("Capture your exercise form", key=f"camera_{st.session_state.total_frames_analyzed}")
-        
+
+            if camera_mode == "Cloud Camera (Manual)":
+                camera_image = st.camera_input(
+                    "Capture your exercise form",
+                    key=f"camera_{st.session_state.total_frames_analyzed}"
+                )
+            else:
+                live_placeholder = st.empty()
+
         with result_col:
             st.markdown("### 📊 Analysis Results")
             result_placeholder = st.empty()
             metrics_placeholder = st.empty()
-        
-        # Process captured image
-        if camera_image is not None:
-            # Convert camera input to OpenCV format
-            file_bytes = np.asarray(bytearray(camera_image.read()), dtype=np.uint8)
-            frame = cv2.imdecode(file_bytes, cv2.IMREAD_COLOR)
-            
+
+        def process_workout_frame(frame):
             if frame is not None:
                 # Resize for performance
                 frame = cv2.resize(frame, (640, 480))
-                
+
                 # Process with MediaPipe
                 rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
-                
+
                 if trainer.pose is not None:
                     results = trainer.pose.process(rgb_frame)
-                    
+
                     if results.pose_landmarks:
                         # Draw landmarks on frame
                         trainer.mp_drawing.draw_landmarks(
                             frame, results.pose_landmarks, trainer.mp_pose.POSE_CONNECTIONS
                         )
-                        
+
                         # Analyze form
                         analysis = trainer.analyze_form_and_count_reps(
                             results.pose_landmarks.landmark,
@@ -1404,46 +1416,46 @@ def voice_trainer_ui():
                             st.session_state.rep_count,
                             st.session_state.frame_history
                         )
-                        
+
                         st.session_state.current_analysis = analysis
                         st.session_state.total_frames_analyzed += 1
-                        
+
                         # Update rep count
                         if analysis["reps"] > st.session_state.rep_count:
                             st.session_state.rep_count = analysis["reps"]
                             if ELEVENLABS_AVAILABLE:
                                 trainer.speak(f"Rep {st.session_state.rep_count} complete!")
-                        
+
                         # Draw form status on frame
                         score = analysis["score"]
                         form_correct = analysis["form_correct"]
                         form_color = (0, 255, 0) if form_correct else (0, 0, 255)
-                        
+
                         # Form status bar
                         cv2.rectangle(frame, (10, 10), (630, 50), (0, 0, 0), -1)
                         form_text = "✓ CORRECT FORM" if form_correct else "✗ ADJUST FORM"
                         cv2.putText(frame, form_text, (15, 40), cv2.FONT_HERSHEY_SIMPLEX, 1, form_color, 2)
-                        
+
                         # Progress bar
                         bar_width = int(300 * (score / 100))
                         cv2.rectangle(frame, (10, 60), (310, 80), (50, 50, 50), -1)
                         cv2.rectangle(frame, (10, 60), (10 + bar_width, 80), form_color, -1)
                         cv2.putText(frame, f"Form: {score}%", (320, 75), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)
-                        
+
                         # Rep counter
                         cv2.putText(frame, f"REPS: {st.session_state.rep_count}/{reps}", (10, 120), 
                                    cv2.FONT_HERSHEY_SIMPLEX, 1.2, (255, 255, 255), 3)
                         cv2.putText(frame, f"SET: {st.session_state.workout_config['current_set']}/{sets}", (10, 160),
                                    cv2.FONT_HERSHEY_SIMPLEX, 0.8, (255, 255, 255), 2)
-                        
+
                         # Feedback text
                         cv2.putText(frame, analysis["feedback"][:50], (10, 200),
                                    cv2.FONT_HERSHEY_SIMPLEX, 0.6, form_color, 2)
-                        
+
                         # Display analyzed frame
                         with result_placeholder.container():
-                            st.image(frame, channels="BGR", caption="Analyzed Frame", use_container_width=True)
-                        
+                            st.image(frame, channels="BGR", caption="Analyzed Frame", use_column_width=True)
+
                         # Display metrics
                         with metrics_placeholder.container():
                             m1, m2, m3 = st.columns(3)
@@ -1453,12 +1465,12 @@ def voice_trainer_ui():
                                 st.metric("Set", f"{st.session_state.workout_config['current_set']}/{sets}")
                             with m3:
                                 st.metric("Form Score", f"{score}%")
-                            
+
                             if form_correct:
                                 st.success(f"✓ {analysis['feedback']}")
                             else:
                                 st.warning(f"⚠️ {analysis['feedback']}")
-                        
+
                         # Check if set is complete
                         if st.session_state.rep_count >= reps:
                             if st.session_state.workout_config["current_set"] < sets:
@@ -1475,11 +1487,13 @@ def voice_trainer_ui():
                                     trainer.speak(f"Workout complete! Amazing job!")
                     else:
                         with result_placeholder.container():
-                            st.image(frame, channels="BGR", caption="No pose detected - adjust position", use_container_width=True)
-                        st.warning("No pose detected. Please ensure your full body is visible in the frame.")
+                            st.image(frame, channels="BGR", caption="No pose detected - adjust position", use_column_width=True)
+                        metrics_placeholder.warning("No pose detected. Move into camera view.")
                 else:
                     st.error("MediaPipe pose detection not available.")
-        
+
+
+
         # Control buttons
         st.markdown("---")
         btn_col1, btn_col2, btn_col3 = st.columns(3)
@@ -1498,6 +1512,7 @@ def voice_trainer_ui():
         
         with btn_col3:
             if st.button("🛑 End Workout", type="primary", use_container_width=True):
+                st.session_state["live_camera_running"] = False
                 st.session_state.workout_config["training_active"] = False
                 st.success("Workout ended. Great effort!")
                 st.rerun()
@@ -1511,6 +1526,109 @@ def voice_trainer_ui():
         st.caption(f"Completed: {progress}/{total} total reps | Frames analyzed: {st.session_state.total_frames_analyzed}")
 
 
+        if camera_mode == "Cloud Camera (Manual)":
+            if camera_image is not None:
+                file_bytes = np.asarray(
+                    bytearray(camera_image.read()),
+                    dtype=np.uint8
+                )
+
+                frame = cv2.imdecode(
+                    file_bytes, cv2.IMREAD_COLOR
+                )
+
+                process_workout_frame(frame)
+
+        else:
+            start_col, stop_col = st.columns(2)
+
+            with start_col:
+                start_live = st.button(
+                    "▶ Start Live Camera",
+                    key="start_live_workout_camera",
+                    type="primary",
+                    use_container_width=True
+                )
+
+            with stop_col:
+                stop_live = st.button(
+                    "⏹ Stop Live Camera",
+                    key="stop_live_workout_camera",
+                    use_container_width=True
+                )
+
+            if stop_live:
+                st.session_state["live_camera_running"] = False
+                st.rerun()
+
+            if start_live:
+                st.session_state["live_camera_running"] = True
+
+            if st.session_state.get("live_camera_running", False):
+
+                if trainer.pose is None:
+                    st.error("MediaPipe pose detection is unavailable.")
+                    st.session_state["live_camera_running"] = False
+
+                else:
+                    countdown = st.empty()
+
+                    cap = cv2.VideoCapture(0)
+
+                    try:
+                        if not cap.isOpened():
+                            st.error(
+                                "Camera not accessible. Check Mac "
+                                "camera permissions and close other "
+                                "applications using the camera."
+                            )
+                            st.session_state["live_camera_running"] = False
+
+                        else:
+                            cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
+                            cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
+
+                            if start_live:
+                                for seconds in range(5, 0, -1):
+                                    countdown.info(
+                                        f"Get into position! Starting in {seconds}..."
+                                    )
+                                    time.sleep(1)
+
+                            countdown.success("🔴 LIVE - Start exercising!")
+
+                            while (
+                                st.session_state.get(
+                                    "live_camera_running", False
+                                )
+                                and st.session_state.workout_config[
+                                    "training_active"
+                                ]
+                            ):
+                                ret, frame = cap.read()
+
+                                if not ret:
+                                    st.error("Unable to read camera frame.")
+                                    st.session_state["live_camera_running"] = False
+                                    break
+
+                                live_placeholder.image(
+                                    frame,
+                                    channels="BGR",
+                                    use_column_width=True
+                                )
+
+                                process_workout_frame(frame)
+
+                                time.sleep(0.05)
+
+                            if not st.session_state.workout_config[
+                                "training_active"
+                            ]:
+                                st.session_state["live_camera_running"] = False
+
+                    finally:
+                        cap.release()
 
 
 
@@ -1646,55 +1764,55 @@ def main():
     
     st.divider()
 
-    # Main navigation tabs
-    if AUTH_AVAILABLE and st.session_state.authenticated:
-        tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs(
-            [
-                "Voice Trainer",
-                "Diet Planner",
-                "Mental Health",
-                "Workout Planner",
-                "AI Assistant",
-                "🏥 Health Data",
-            ]
-        )
-    else:
-        tab1, tab2, tab3, tab4, tab5 = st.tabs(
-            [
-                "Voice Trainer",
-                "Diet Planner",
-                "Mental Health",
-                "Workout Planner",
-                "AI Assistant",
-            ]
-        )
+    # Persistent main navigation
+    sections = [
+        "Voice Trainer",
+        "Diet Planner",
+        "Mental Health",
+        "Workout Planner",
+        "AI Assistant",
+    ]
 
-    with tab1:
+    if AUTH_AVAILABLE and st.session_state.authenticated:
+        sections.append("🏥 Health Data")
+
+    if st.session_state.get("active_section") not in sections:
+        st.session_state["active_section"] = sections[0]
+
+    selected_section = st.radio(
+        "Navigation",
+        sections,
+        horizontal=True,
+        key="active_section",
+        label_visibility="collapsed"
+    )
+
+    if selected_section == "Voice Trainer":
         with card_container():
             voice_trainer_ui()
 
-    with tab2:
+    if selected_section == "Diet Planner":
         with card_container():
             diet_planner_main()
 
-    with tab3:
+    if selected_section == "Mental Health":
         with card_container():
             st.header("Mental Health Support")
             st.caption("Professional mental wellness guidance")
             mental_health_ui()
 
-    with tab4:
+    if selected_section == "Workout Planner":
         with card_container():
             smart_workout_ui()
 
-    with tab5:
+    if selected_section == "AI Assistant":
         with card_container():
             st.header("AI Assistant")
             st.caption("Intelligent fitness guidance and support")
             chat_ui()
     
     if AUTH_AVAILABLE and st.session_state.authenticated:
-        with tab6:
+        if selected_section == "🏥 Health Data":
             with card_container():
                 st.header("🏥 Health Data Integration")
                 st.caption("Sync and analyze your fitness data from wearables")

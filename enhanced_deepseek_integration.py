@@ -135,6 +135,42 @@ Provide empathetic, supportive, and helpful guidance. Always emphasize that you'
     def _get_fitness_fallback(self, query: str) -> str:
         """Enhanced fitness fallback responses"""
         query_lower = query.lower()
+
+        # Prioritize nutrition-related questions
+        import re
+
+        if re.search(
+            r"\b(diet|nutrition|food|foods|eat|eating|meal|meals|protein)\b",
+            query_lower
+        ):
+            return """**Balanced Nutrition Guide**
+
+**Protein-rich foods**
+- Eggs, chicken, fish, paneer, dal and curd.
+- Include a protein source in each main meal.
+
+**Healthy carbohydrates**
+- Rice, roti, oats, fruits and whole grains.
+
+**Healthy fats**
+- Nuts, seeds and moderate amounts of cooking oil.
+
+**Sample daily meal plan**
+- Breakfast: Oats, eggs or idli with sambar.
+- Lunch: Rice or roti, dal, vegetables and curd.
+- Snack: Fruit, nuts or yogurt.
+- Dinner: Roti, vegetables and a protein source.
+
+**Adjust according to your goal**
+- Muscle building: Eat sufficient protein and a modest calorie surplus.
+- Weight loss: Maintain a moderate calorie deficit.
+- General fitness: Focus on balanced meals and consistent habits.
+
+**Daily habits**
+- Stay hydrated.
+- Limit sugary drinks and highly processed foods.
+- Adjust portions according to your activity and individual needs."""
+
         
         if any(word in query_lower for word in ['workout', 'exercise', 'routine', 'training']):
             if 'beginner' in query_lower:

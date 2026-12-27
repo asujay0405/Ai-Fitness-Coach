@@ -70,7 +70,7 @@ def mental_health_ui():
     st.title("🧘 Mental Health Support Assistant")
     
     if DEEPSEEK_AVAILABLE:
-        st.success("✅ Enhanced AI with specialized mental health support active")
+        st.success("✅ DeepSeek configured | Offline fallback available")
     else:
         st.info("💬 Using comprehensive built-in mental health support responses")
         st.warning("⚠️ Add DEEPSEEK_API_KEY to .env file for enhanced AI capabilities")
@@ -90,15 +90,23 @@ def mental_health_ui():
     if "mental_health_user_id" not in st.session_state:
         st.session_state.mental_health_user_id = "mental_health_" + str(hash("mental_session"))
 
-    # Display chat history
-    for message in st.session_state.mental_health_history:
-        if message["role"] == "user":
-            st.markdown(f"**You:** {message['content']}")
-        else:
-            st.markdown(f"**Support Bot:** {message['content']}")
+
+    # Compact scrollable chat history
+    with st.container(height=400, border=True):
+        history = st.session_state.mental_health_history
+
+        if not history:
+            st.info("How are you feeling today?")
+
+        for i in range(len(history) - 2, -1, -2):
+            for message in history[i:i+2]:
+                role = message["role"]
+
+                with st.chat_message(role):
+                    st.markdown(message["content"])
 
     # Input form
-    with st.form("mental_health_form"):
+    with st.form("mental_health_form", clear_on_submit=True):
         user_input = st.text_area("What's on your mind today?", height=100)
         submitted = st.form_submit_button("Send")
         
@@ -186,8 +194,8 @@ def mental_health_ui():
     with st.expander("Mental Health Resources"):
         st.markdown("""
         **Emergency Resources:**
-        - National Suicide Prevention Lifeline: 988
-        - Crisis Text Line: Text HOME to 741741
+        - Tele-MANAS (India): 14416
+        - Emergency services (India): 112
         
         **Professional Help:**
         - Consider speaking with a licensed therapist or counselor

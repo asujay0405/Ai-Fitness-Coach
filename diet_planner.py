@@ -254,14 +254,41 @@ class MLNutritionEngine:
             ]
         }
     
+
     def generate_meal_recommendations(self, target_calories: int, meal_type: str) -> List[Dict]:
-        recipes = self.recipe_database.get(meal_type, [])
+        # COMPLETE_DIET_FIX
+        if meal_type.startswith("snack"):
+            recipes = [
+                {"name": "Yogurt and Fruit", "calories": 220,
+                 "protein": 15, "carbs": 30, "fat": 4,
+                 "prep_time": 5,
+                 "ingredients": ["Greek yogurt", "Banana"]},
+                {"name": "Apple and Peanut Butter", "calories": 250,
+                 "protein": 7, "carbs": 30, "fat": 12,
+                 "prep_time": 5,
+                 "ingredients": ["Apple", "Peanut butter"]},
+                {"name": "Eggs and Toast", "calories": 280,
+                 "protein": 16, "carbs": 25, "fat": 12,
+                 "prep_time": 10,
+                 "ingredients": ["Eggs", "Whole wheat bread"]}
+            ]
+        else:
+            recipes = self.recipe_database.get(meal_type, [])
+
         scored = []
         for recipe in recipes:
-            score = 1 - abs(recipe["calories"] - target_calories) / target_calories
-            if score > 0.7:
-                scored.append({**recipe, "fit_score": score})
-        return sorted(scored, key=lambda x: x["fit_score"], reverse=True)[:3]
+            score = max(0, 1 - abs(
+                recipe["calories"] - target_calories
+            ) / max(target_calories, 1))
+
+            scored.append({**recipe, "fit_score": score})
+
+        return sorted(
+            scored,
+            key=lambda x: x["fit_score"],
+            reverse=True
+        )[:3]
+
 
 class PersonalizedDietGenerator:
     """Generate highly personalized diet plans based on 15-question assessment"""
@@ -463,60 +490,62 @@ class PersonalizedDietGenerator:
         
         return structure
     
+
     def _create_weekly_meals(self, analysis: Dict) -> Dict:
-        """Create ML-powered weekly meal recommendations"""
-        
-        daily_calories = analysis["calorie_target"]
-        
-        # Generate ML-powered recommendations
+        targets = self._calculate_nutrition_targets(analysis)
+        structure = self._design_meal_structure(analysis)
         weekly_recommendations = {}
-        
-        for day in ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]:
-            daily_meals = {}
-            
-            # Breakfast (25% of calories)
-            breakfast_cals = int(daily_calories * 0.25)
-            breakfast_recs = self.ml_engine.generate_meal_recommendations(breakfast_cals, "breakfast")
-            daily_meals["breakfast"] = {
-                "nutritional_target": {"calories": breakfast_cals, "protein": int(breakfast_cals * 0.2 / 4)},
-                "recommendations": breakfast_recs,
-                "selected_recipe": breakfast_recs[0] if breakfast_recs else None
-            }
-            
-            # Lunch (35% of calories)
-            lunch_cals = int(daily_calories * 0.35)
-            lunch_recs = self.ml_engine.generate_meal_recommendations(lunch_cals, "lunch")
-            daily_meals["lunch"] = {
-                "nutritional_target": {"calories": lunch_cals, "protein": int(lunch_cals * 0.25 / 4)},
-                "recommendations": lunch_recs,
-                "selected_recipe": lunch_recs[0] if lunch_recs else None
-            }
-            
-            # Dinner (40% of calories)
-            dinner_cals = int(daily_calories * 0.40)
-            dinner_recs = self.ml_engine.generate_meal_recommendations(dinner_cals, "dinner")
-            daily_meals["dinner"] = {
-                "nutritional_target": {"calories": dinner_cals, "protein": int(dinner_cals * 0.3 / 4)},
-                "recommendations": dinner_recs,
-                "selected_recipe": dinner_recs[0] if dinner_recs else None
-            }
-            
-            weekly_recommendations[day] = daily_meals
-        
-        # Generate smart shopping list
         ingredients = set()
-        for day_meals in weekly_recommendations.values():
-            for meal_data in day_meals.values():
-                selected = meal_data.get("selected_recipe")
+
+        days = [
+            "Monday", "Tuesday", "Wednesday",
+            "Thursday", "Friday", "Saturday", "Sunday"
+        ]
+
+        for day_index, day in enumerate(days):
+            daily_meals = {}
+
+            for meal_type, details in structure.items():
+                if not isinstance(details, dict):
+                    continue
+
+                fraction = details["calories_percent"] / 100
+                calories = int(targets["daily_calories"] * fraction)
+                protein = round(targets["protein_g"] * fraction, 1)
+
+                recommendations = self.ml_engine.generate_meal_recommendations(
+                    calories, meal_type
+                )
+
+                selected = (
+                    recommendations[day_index % len(recommendations)]
+                    if recommendations else None
+                )
+
+                daily_meals[meal_type] = {
+                    "nutritional_target": {
+                        "calories": calories,
+                        "protein": protein
+                    },
+                    "recommendations": recommendations,
+                    "selected_recipe": selected
+                }
+
                 if selected:
-                    ingredients.update(selected.get("ingredients", []))
-        
+                    ingredients.update(selected["ingredients"])
+
+            weekly_recommendations[day] = daily_meals
+
         return {
             "ml_powered_recommendations": weekly_recommendations,
-            "smart_shopping_list": sorted(list(ingredients)),
-            "meal_prep_tips": ["Batch cook proteins on weekends", "Prep vegetables in advance", "Use meal containers for portion control"]
+            "smart_shopping_list": sorted(ingredients),
+            "meal_prep_tips": [
+                "Batch cook proteins on weekends",
+                "Prepare vegetables in advance",
+                "Use meal containers for portion control"
+            ]
         }
-    
+
     def _create_food_guidelines(self, analysis: Dict) -> Dict:
         """Create personalized food guidelines"""
         
@@ -546,6 +575,34 @@ class PersonalizedDietGenerator:
                 "Adequate carbohydrates for training fuel"
             ])
         
+
+        # General food limits
+        guidelines["limit"].extend([
+            "Sugary drinks and excessive added sugar",
+            "Deep-fried foods",
+            "Highly processed snacks",
+            "Excessive alcohol consumption"
+        ])
+
+        # Goal-specific food limits
+        if focus == "muscle_building":
+            guidelines["limit"].extend([
+                "Low-nutrient, high-calorie junk foods",
+                "Excessive calorie surplus"
+            ])
+
+        elif focus == "energy_stability":
+            guidelines["limit"].extend([
+                "Excessive caffeine",
+                "Large portions of refined carbohydrates"
+            ])
+
+        elif focus in ("weight_loss", "fat_loss"):
+            guidelines["limit"].extend([
+                "Excessive portion sizes",
+                "High-calorie sauces and dressings"
+            ])
+
         # Medical condition modifications
         if "Diabetes" in medical:
             guidelines["special_considerations"].append("Focus on low glycemic index foods")
@@ -646,6 +703,33 @@ class PersonalizedDietGenerator:
                 "Shop seasonal produce for best prices"
             ])
         
+
+        defaults = {
+            "meal_prep": [
+                "Plan your meals for the upcoming week",
+                "Prepare ingredients in advance",
+                "Store prepared meals safely"
+            ],
+            "social_eating": [
+                "Choose balanced meals when eating outside",
+                "Eat mindfully during social gatherings"
+            ],
+            "budget_friendly": [
+                "Buy seasonal fruits and vegetables",
+                "Include affordable protein sources such as lentils",
+                "Prepare meals at home when possible"
+            ],
+            "time_saving": [
+                "Prepare overnight oats for breakfast",
+                "Batch cook grains and vegetables",
+                "Keep convenient nutritious snacks available"
+            ]
+        }
+
+        for category, suggestions in defaults.items():
+            if not tips.get(category):
+                tips[category] = suggestions
+
         return tips
     
     def _get_meal_prep_tips(self, skill_level: int, prep_time: str) -> List[str]:
@@ -759,6 +843,90 @@ def main():
     engine = DietRecommendationEngine()
     
     # Initialize session state
+
+    # QUICK_DEMO_MODE
+    if st.button("⚡ Quick Demo - Generate Diet Plan", key="quick_diet_demo"):
+        demo_responses = {
+            "primary_outcome": "I need to fuel my workouts to build muscle",
+            "quantitative_baseline": {
+                "height_cm": 175,
+                "weight_kg": 75,
+                "age": 22,
+                "biological_sex": "Male",
+                "body_fat_percentage": 20
+            },
+            "medical_conditions": ["None"],
+            "typical_day_eating": "Oats, eggs, rice, chicken, vegetables and fruits",
+            "hunger_energy_patterns": {
+                "most_hungry_time": "Evening",
+                "highest_energy": "Early morning",
+                "energy_crash_time": "After lunch",
+                "common_cravings": ["Sweet foods"]
+            },
+            "hydration_status": {
+                "water_glasses": 8,
+                "coffee_cups": 1,
+                "tea_cups": 1,
+                "alcohol_weekly": 0,
+                "soda_daily": 0
+            },
+            "cooking_reality": {
+                "cooking_skill": 5,
+                "cooking_enjoyment": 6,
+                "prep_time_daily": "30-60 minutes"
+            },
+            "social_cultural_context": {
+                "eating_situation": "With family/partner",
+                "restaurant_frequency": "1-2 times per week",
+                "social_events": "Weekly",
+                "cultural_dietary": ["Asian cuisine preference"]
+            },
+            "financial_framework": {
+                "weekly_budget": "$50-100",
+                "shopping_preference": ["Standard supermarket"]
+            },
+            "activity_performance": {
+                "workout_frequency": "3-4 times per week",
+                "workout_type": ["Weight training", "Cardio"],
+                "workout_duration": "30-60 min",
+                "daily_activity": "Some walking/standing"
+            },
+            "food_relationship": "Food is both fuel and enjoyment in balance",
+            "diet_history": "No previous structured diet.",
+            "food_preferences": {
+                "favorite_proteins": ["Chicken", "Eggs", "Beans/legumes"],
+                "favorite_carbs": ["Rice", "Oats", "Fruits"],
+                "favorite_vegetables": ["Carrots", "Tomatoes", "Cucumber"],
+                "disliked_foods": ["None"]
+            },
+            "meal_structure": {
+                "meal_preference": "3 larger meals",
+                "breakfast_timing": "Mid-morning (8-9am)",
+                "largest_meal": "Lunch"
+            },
+            "success_definition": [
+                "My gym performance will improve",
+                "I'll feel stronger and more energetic"
+            ]
+        }
+
+        with st.spinner("Generating demo diet plan..."):
+            st.session_state["quick_diet_plan"] = PersonalizedDietGenerator(
+                demo_responses
+            ).generate_diet_plan()
+        st.rerun()
+
+    if st.session_state.get("quick_diet_plan") is not None:
+        st.success("Demo Diet Plan - Fictional sample profile")
+        st.caption("Age: 22 | Weight: 75 kg | Height: 175 cm | Goal: Muscle building")
+
+        if st.button("Exit Demo Mode", key="exit_diet_demo"):
+            st.session_state.pop("quick_diet_plan", None)
+            st.rerun()
+
+        display_diet_plan(st.session_state["quick_diet_plan"])
+        return
+
     if "diet_questionnaire_step" not in st.session_state:
         st.session_state.diet_questionnaire_step = 0
     if "diet_responses" not in st.session_state:
@@ -947,6 +1115,225 @@ def main():
             st.session_state.diet_plan = None
             st.rerun()
 
+
+def generate_diet_pdf(plan: Dict) -> bytes:
+    from io import BytesIO
+    from xml.sax.saxutils import escape
+    from reportlab.lib import colors
+    from reportlab.lib.pagesizes import A4
+    from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+    from reportlab.platypus import (
+        SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
+    )
+
+    buffer = BytesIO()
+
+    doc = SimpleDocTemplate(
+        buffer,
+        pagesize=A4,
+        rightMargin=45,
+        leftMargin=45,
+        topMargin=45,
+        bottomMargin=45
+    )
+
+    styles = getSampleStyleSheet()
+
+    title_style = ParagraphStyle(
+        "DietTitle",
+        parent=styles["Heading1"],
+        fontSize=24,
+        leading=29,
+        textColor=colors.darkblue,
+        alignment=1,
+        spaceAfter=20
+    )
+
+    heading_style = ParagraphStyle(
+        "DietHeading",
+        parent=styles["Heading2"],
+        fontSize=16,
+        leading=20,
+        textColor=colors.darkgreen,
+        spaceBefore=14,
+        spaceAfter=10
+    )
+
+    story = []
+
+    def heading(text):
+        story.append(Paragraph(escape(str(text)), heading_style))
+
+    def paragraph(text):
+        story.append(Paragraph(escape(str(text)), styles["Normal"]))
+        story.append(Spacer(1, 5))
+
+    def bullet(text):
+        paragraph("• " + str(text))
+
+    def table(rows, widths):
+        data = [
+            [Paragraph(escape(str(cell)), styles["Normal"])
+             for cell in row]
+            for row in rows
+        ]
+
+        t = Table(data, colWidths=widths, repeatRows=1)
+
+        t.setStyle(TableStyle([
+            ("BACKGROUND", (0, 0), (-1, 0), colors.lightblue),
+            ("ROWBACKGROUNDS", (0, 1), (-1, -1),
+             [colors.whitesmoke, colors.white]),
+            ("GRID", (0, 0), (-1, -1), 0.5, colors.lightgrey),
+            ("VALIGN", (0, 0), (-1, -1), "TOP"),
+            ("TOPPADDING", (0, 0), (-1, -1), 8),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 8)
+        ]))
+
+        story.append(t)
+        story.append(Spacer(1, 12))
+
+    overview = plan["plan_overview"]
+    targets = plan["daily_nutrition_targets"]
+
+    story.append(Paragraph("FOREVER FIT", title_style))
+    story.append(Paragraph("Personalized Diet Plan", title_style))
+
+    paragraph("Generated: " + datetime.now().strftime("%d %B %Y"))
+
+    heading("1. Plan Overview")
+    paragraph(overview["plan_name"])
+    paragraph(overview["description"])
+
+    heading("2. Daily Nutrition Targets")
+
+    table([
+        ["Nutrient", "Daily Target"],
+        ["Calories", f"{targets['daily_calories']} kcal"],
+        ["Protein", f"{targets['protein_g']} g"],
+        ["Carbohydrates", f"{targets['carbs_g']} g"],
+        ["Fat", f"{targets['fat_g']} g"],
+        ["Fiber", f"{targets['fiber_g']} g"],
+        ["Water", f"{targets['water_liters']} L"]
+    ], [240, 240])
+
+    heading("3. Meal Structure")
+
+    structure = plan["meal_structure"]
+    paragraph(f"Recommended meals: {structure['meal_count']} per day")
+
+    rows = [["Meal", "Time", "Calorie Allocation"]]
+
+    for meal, details in structure.items():
+        if isinstance(details, dict) and "time" in details:
+            rows.append([
+                meal.replace("_", " ").title(),
+                details["time"],
+                f"{details['calories_percent']}%"
+            ])
+
+    table(rows, [140, 200, 140])
+
+    heading("4. Personalized Food Guidelines")
+
+    for category, items in plan["food_guidelines"].items():
+        if items:
+            paragraph(category.replace("_", " ").title())
+            for item in items:
+                bullet(item)
+
+    heading("5. Seven-Day Meal Recommendations")
+
+    weekly = plan["weekly_meal_plan"]
+
+    for day, meals in weekly.get(
+        "ml_powered_recommendations", {}
+    ).items():
+
+        heading(day)
+
+        rows = [["Meal", "Recommended Food", "Calories", "Protein"]]
+
+        for meal_type, meal_data in meals.items():
+            recipe = meal_data.get("selected_recipe")
+
+            if recipe:
+                rows.append([
+                    meal_type.replace("_", " ").title(),
+                    recipe["name"],
+                    f"{recipe['calories']} kcal",
+                    f"{recipe['protein']} g"
+                ])
+
+        if len(rows) > 1:
+            table(rows, [80, 220, 90, 90])
+        else:
+            paragraph("No matching recipes available.")
+
+    heading("6. Smart Shopping List")
+
+    shopping = weekly.get("smart_shopping_list", [])
+
+    if shopping:
+        for item in shopping:
+            bullet(item)
+    else:
+        paragraph("No shopping items generated.")
+
+    heading("7. Meal Preparation Tips")
+
+    for tip in weekly.get("meal_prep_tips", []):
+        bullet(tip)
+
+    heading("8. Lifestyle Integration Tips")
+
+    for category, tips in plan.get(
+        "lifestyle_integration", {}
+    ).items():
+        if tips:
+            paragraph(category.replace("_", " ").title())
+            for tip in tips:
+                bullet(tip)
+
+    heading("9. Success Tracking")
+
+    for category, items in plan.get(
+        "success_tracking", {}
+    ).items():
+        paragraph(category.replace("_", " ").title())
+
+        if isinstance(items, list):
+            for item in items:
+                bullet(item)
+        else:
+            paragraph(items)
+
+    heading("Important Note")
+    paragraph(
+        "Meal recommendations are estimates. Adjust portions "
+        "to meet your nutritional targets and check ingredients "
+        "for allergies and dietary restrictions."
+    )
+
+    def footer(canvas, doc):
+        canvas.saveState()
+        canvas.setFont("Helvetica", 9)
+        canvas.setFillColor(colors.grey)
+        canvas.drawString(45, 25, "Forever Fit | AI Fitness Coach")
+        canvas.drawRightString(
+            A4[0] - 45, 25, f"Page {doc.page}"
+        )
+        canvas.restoreState()
+
+    doc.build(
+        story,
+        onFirstPage=footer,
+        onLaterPages=footer
+    )
+
+    return buffer.getvalue()
+
+
 def display_diet_plan(plan: Dict):
     """Display the generated personalized diet plan"""
     
@@ -1008,7 +1395,7 @@ def display_diet_plan(plan: Dict):
     
     # ML-Powered Meal Recommendations
     st.subheader("🤖 AI-Powered Meal Recommendations")
-    st.caption("Personalized recipes that match your exact nutritional needs")
+    st.caption("Closest available recipes based on calorie targets. Adjust portions and sides to meet your nutritional needs.")
     
     if 'ml_powered_recommendations' in plan['weekly_meal_plan']:
         ml_recommendations = plan['weekly_meal_plan']['ml_powered_recommendations']
@@ -1026,7 +1413,7 @@ def display_diet_plan(plan: Dict):
                     st.markdown(f"**{meal_type.title()}** (Target: {target['calories']} cal, {target['protein']}g protein)")
                     
                     for i, recipe in enumerate(meal_data['recommendations'][:3]):
-                        with st.expander(f"Option {i+1}: {recipe['name']} ({recipe['fit_score']:.0%} match)"):
+                        with st.expander(f"Option {i+1}: {recipe['name']} ({recipe['fit_score']:.0%} calorie match)"):
                             col1, col2 = st.columns([2, 1])
                             with col1:
                                 st.write(f"🔥 {recipe['calories']} cal | 💪 {recipe['protein']}g protein")
@@ -1070,6 +1457,23 @@ def display_diet_plan(plan: Dict):
     # Download options
     st.divider()
     st.subheader("📥 Save Your Plan")
+
+    try:
+        pdf_data = generate_diet_pdf(plan)
+
+        st.download_button(
+            label="📕 Download Diet Plan as PDF",
+            data=pdf_data,
+            file_name=f"ForeverFit_Diet_Plan_{datetime.now().strftime('%Y%m%d')}.pdf",
+            mime="application/pdf",
+            key="download_diet_pdf",
+            type="primary"
+        )
+
+    except Exception as e:
+        st.warning(f"PDF generation unavailable: {e}")
+
+
     
     col1, col2 = st.columns(2)
     
@@ -1101,6 +1505,9 @@ ML-POWERED MEAL RECOMMENDATIONS:
                         if selected:
                             plan_text += f"  {meal_type.title()}: {selected['name']} ({selected['calories']} cal)\n"
             
+            import json
+            plan_text += "\n\nCOMPLETE PLAN DETAILS:\n"
+            plan_text += json.dumps(plan, indent=2, ensure_ascii=False, default=str)
             st.download_button(
                 "📄 Get Your Plan",
                 plan_text,

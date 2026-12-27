@@ -9,8 +9,7 @@ bcrypt
 
 # Computer Vision & ML
 opencv-contrib-python==4.9.0.80
-opencv-python==4.9.0.80
-mediapipe==0.10.14
+mediapipe==0.10.15
 numpy==1.23.5
 pandas==2.2.2
 scipy==1.13.1

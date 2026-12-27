@@ -606,6 +606,54 @@ def advanced_workout_planner_ui():
         """)
     
     # Initialize session state
+
+    # QUICK_DEMO_MODE
+    if st.button("⚡ Quick Demo - Generate Workout Plan", key="quick_workout_demo"):
+        demo_responses = {
+            "primary_goal": "Build noticeable muscle mass",
+            "time_commitment": "3 days per week",
+            "session_length": "30-45 minutes",
+            "workout_location": "Commercial gym",
+            "injuries_conditions": ["None"],
+            "fitness_history": "Complete beginner - little to no exercise",
+            "daily_activity": 5,
+            "sleep_stress": "7-8 hours",
+            "stress_level": "Manageable stress",
+            "past_obstacles": ["Life got busy"],
+            "biometrics": {
+                "age": 22,
+                "height_cm": 175,
+                "weight_kg": 75,
+                "gender": "Male"
+            },
+            "training_split": "Full Body (all muscles each session) - RECOMMENDED for beginners",
+            "cardio_preference": "30-60 minutes",
+            "cardio_type": "LISS - Steady pace (walking, light jogging)",
+            "movement_confidence": {
+                "squat": 3,
+                "pushup": 3,
+                "row": 3,
+                "overhead": 3
+            }
+        }
+
+        with st.spinner("Generating demo workout plan..."):
+            st.session_state["quick_workout_plan"] = PersonalizedWorkoutGenerator(
+                demo_responses
+            ).generate_plan()
+        st.rerun()
+
+    if st.session_state.get("quick_workout_plan") is not None:
+        st.success("Demo Workout Plan - Fictional sample profile")
+        st.caption("Beginner | Muscle building | 3 days/week | Commercial gym")
+
+        if st.button("Exit Demo Mode", key="exit_workout_demo"):
+            st.session_state.pop("quick_workout_plan", None)
+            st.rerun()
+
+        display_workout_plan(st.session_state["quick_workout_plan"])
+        return
+
     if "questionnaire_step" not in st.session_state:
         st.session_state.questionnaire_step = 0
     if "user_responses" not in st.session_state:

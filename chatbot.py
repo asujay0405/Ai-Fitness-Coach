@@ -152,125 +152,139 @@ def on_click_callback(use_voice=False):
             st.session_state.token_count += len(llm_response.split())
 
             # Clear input
-            st.session_state.human_prompt = ""
+            st.session_state["_clear_human_prompt"] = True
     except Exception as e:
         st.error(f"Error: {e}")
 
 
+
 def chat_ui():
-    if not DEEPSEEK_AVAILABLE:
-        st.warning(
-            "🤖 Advanced AI features unavailable. Using enhanced basic responses. "
-            "Add DEEPSEEK_API_KEY to .env file for fine-tuned AI capabilities."
+    initialize_session_state()
+
+    if st.session_state.pop("_clear_human_prompt", False):
+        st.session_state["human_prompt"] = ""
+
+    st.title("💪 Forever Fit AI Assistant")
+
+    if DEEPSEEK_AVAILABLE:
+        st.caption("🤖 DeepSeek configured | Offline fallback available")
+    else:
+        st.info("Using built-in fitness knowledge")
+
+    st.markdown("""
+    <style>
+    [data-testid="stChatMessage"] {
+        padding: 12px !important;
+        border-radius: 12px !important;
+        margin-bottom: 8px !important;
+    }
+    [data-testid="stChatMessage"] p {
+        margin-bottom: 8px !important;
+        line-height: 1.5 !important;
+    }
+    [data-testid="stChatMessage"] li {
+        margin-bottom: 4px !important;
+        line-height: 1.5 !important;
+    }
+    </style>
+    """, unsafe_allow_html=True)
+
+    # Fixed-height conversation area
+    chat_area = st.container(height=400, border=True)
+
+    with chat_area:
+        history = st.session_state.history
+
+        if not history:
+            st.info("Hi! Ask me about workouts, nutrition, muscle building or weight loss.")
+
+        # Latest exchange first, so no scrolling is needed
+        for i in range(len(history) - 2, -1, -2):
+            for message in history[i:i+2]:
+                role = "user" if message.origin == "human" else "assistant"
+
+                with st.chat_message(role):
+                    st.markdown(message.content)
+
+    # Compact input area
+    with st.form("chat-form", clear_on_submit=True):
+        st.text_area(
+            "Ask your AI fitness coach",
+            key="human_prompt",
+            height=80,
+            placeholder="Type your fitness question...",
+            label_visibility="collapsed"
         )
 
-    initialize_session_state()
-    st.title("💪 Your Personal Trainer")
-    
-    if DEEPSEEK_AVAILABLE:
-        st.success("✅ Enhanced AI with fine-tuned fitness knowledge active")
-    else:
-        st.info("💡 Using comprehensive built-in fitness knowledge")
+        col1, col2, col3 = st.columns(3)
 
-    # Enhanced CSS for Chat UI
-    custom_css = """
-    <style>
-        .chat-bubble {
-            background-color: #f8f9fa;
-            padding: 15px 20px;
-            border-radius: 15px;
-            margin-bottom: 15px;
-            max-width: 80%;
-            word-wrap: break-word;
-            color: #333;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-        }
-        .user-bubble {
-            background-color: #e3f2fd;
-            margin-left: auto;
-            border: 1px solid #bbdefb;
-        }
-        .ai-bubble {
-            background-color: #f1f8e9;
-            margin-right: auto;
-            border: 1px solid #c8e6c9;
-        }
-        .chat-container {
-            max-height: 400px;
-            overflow-y: auto;
-            padding: 10px;
-        }
-    </style>
-    """
-    st.markdown(custom_css, unsafe_allow_html=True)
-
-    # Chat Display
-    chat_placeholder = st.container()
-    prompt_placeholder = st.form("chat-form")
-
-    with chat_placeholder:
-        st.markdown('<div class="chat-container">', unsafe_allow_html=True)
-        for i, chat in enumerate(st.session_state.history):
-            if chat.origin == "human":
-                st.markdown(f'<div class="chat-bubble user-bubble">**You:** {chat.content}</div>', unsafe_allow_html=True)
-            else:
-                st.markdown(f'<div class="chat-bubble ai-bubble">**AI Coach:** {chat.content}</div>', unsafe_allow_html=True)
-        st.markdown('</div>', unsafe_allow_html=True)
-
-    with prompt_placeholder:
-        st.text_area("Ask me about fitness, nutrition, workouts, or health goals...", key="human_prompt", height=100, placeholder="Example: I'm a beginner and want to start working out at home. Can you help me create a plan?")
-        
-        col1, col2, col3 = st.columns([2, 1, 1])
         with col1:
-            submitted = st.form_submit_button("💬 Send Message", type="primary")
+            submitted = st.form_submit_button("💬 Send Message")
+
         with col2:
-            if st.form_submit_button("🎤 Voice Input"):
-                on_click_callback(use_voice=True)
+            voice = st.form_submit_button("🎤 Voice Input")
+
         with col3:
-            clear_chat = st.form_submit_button("🗑️ Clear Chat")
-        
+            clear = st.form_submit_button("🗑️ Clear Chat")
+
         if submitted:
             on_click_callback(use_voice=False)
-        elif clear_chat:
-            st.session_state.history = []
-            st.session_state.token_count = 0
             st.rerun()
 
-    # Display conversation stats
-    if st.session_state.history:
-        st.caption(f"💬 Conversation: {len([m for m in st.session_state.history if m.origin == 'human'])} messages | Tokens: {st.session_state.token_count}")
-    
-    # Quick action buttons
-    st.markdown("**Quick Topics:**")
+        if voice:
+            on_click_callback(use_voice=True)
+            st.rerun()
+
+        if clear:
+            st.session_state.history = []
+            st.session_state.token_count = 0
+            st.session_state["_clear_human_prompt"] = True
+            st.rerun()
+
+    st.markdown("**Quick Topics**")
+
     col1, col2, col3, col4 = st.columns(4)
-    
+
     quick_query = None
+
     with col1:
         if st.button("🏃 Workout Plans"):
-            quick_query = "Can you create a beginner workout plan for me?"
+            quick_query = "Create a beginner workout plan."
+
     with col2:
         if st.button("🥗 Nutrition Guide"):
-            quick_query = "What should I eat for muscle building?"
+            quick_query = "Give me a balanced diet and daily nutrition guide."
+
     with col3:
         if st.button("💪 Muscle Building"):
             quick_query = "How do I build muscle effectively?"
+
     with col4:
         if st.button("🔥 Weight Loss"):
-            quick_query = "What's the best approach for weight loss?"
-    
-    # Process quick query if selected
+            quick_query = "What is the best approach for healthy weight loss?"
+
     if quick_query:
         if DEEPSEEK_AVAILABLE:
             try:
-                llm_response = get_fitness_response(st.session_state.user_id, quick_query)
-            except Exception as e:
-                llm_response = simple_fitness_response(quick_query)
+                response = get_fitness_response(
+                    st.session_state.user_id,
+                    quick_query
+                )
+            except Exception:
+                response = simple_fitness_response(quick_query)
         else:
-            llm_response = simple_fitness_response(quick_query)
-        
-        st.session_state.history.append(Message("human", quick_query))
-        st.session_state.history.append(Message("ai", llm_response))
-        st.session_state.token_count += len(llm_response.split())
+            response = simple_fitness_response(quick_query)
+
+        st.session_state.history.append(
+            Message("human", quick_query)
+        )
+
+        st.session_state.history.append(
+            Message("ai", response)
+        )
+
+        st.session_state.token_count += len(response.split())
+
         st.rerun()
 
 
