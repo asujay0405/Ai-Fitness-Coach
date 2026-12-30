@@ -2,283 +2,316 @@ import streamlit as st
 from contextlib import contextmanager
 
 def apply_legendary_styles():
-    """Injects advanced CSS for a legendary UI experience."""
-    
-    # Determine theme from session state (default to Dark if not set, or handle both)
-    # Note: main.py sets st.session_state.theme.
-    theme = st.session_state.get("theme", "Dark")
-    is_dark = theme == "Dark"
-    
-    if is_dark:
-        bg_gradient = "radial-gradient(circle at 50% 50%, #1a1a2e 0%, #16213e 50%, #0f3460 100%)"
-        text_color = "#ffffff"
-        card_bg = "rgba(255, 255, 255, 0.05)"
-        card_border = "rgba(255, 255, 255, 0.1)"
-        input_bg = "rgba(0, 0, 0, 0.3)"
-        input_text = "white"
-        metric_bg = "rgba(255, 255, 255, 0.03)"
-        sidebar_bg = "#0a0a0a"
-    else:
-        # Light mode legendary styles
-        bg_gradient = "radial-gradient(circle at 50% 50%, #ffffff 0%, #f0f2f6 50%, #e0e7ff 100%)"
-        text_color = "#000000"
-        card_bg = "rgba(255, 255, 255, 0.6)"
-        card_border = "rgba(0, 0, 0, 0.1)"
-        input_bg = "rgba(255, 255, 255, 0.8)"
-        input_text = "black"
-        metric_bg = "rgba(255, 255, 255, 0.5)"
-        sidebar_bg = "#f8f9fa"
+    palettes = {
+        "Sky Blue": ("#F2F7FC", "#5986B7", "#DCEBFA"),
+        "Mint Green": ("#F1F8F4", "#4D886A", "#DCF0E0"),
+        "Lavender": ("#F6F3FC", "#8068AE", "#E4E3FA")
+    }
 
-    st.markdown(f"""
-        <style>
-        /* Import Google Fonts */
-        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Rajdhani:wght@300;500;700&family=Inter:wght@300;400;600&display=swap');
+    theme = st.session_state.get("theme", "Sky Blue")
+    bg, accent, soft = palettes.get(theme, palettes["Sky Blue"])
 
-        :root {{
-            --primary-gradient: linear-gradient(135deg, #00f260 0%, #0575e6 100%);
-            --secondary-gradient: linear-gradient(135deg, #FF0099 0%, #493240 100%);
-            --glass-bg: {card_bg};
-            --glass-border: {card_border};
-            --neon-blue: #00f3ff;
-            --neon-purple: #bc13fe;
-            --neon-green: #0aff00;
-            --text-color: {text_color};
-            --card-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.1);
-        }}
+    css = """
+    <style>
+    :root {
+        --ff-bg: BG_COLOR;
+        --ff-accent: ACCENT_COLOR;
+        --ff-soft: SOFT_COLOR;
+        --ff-text: #304A67;
+    }
 
-        /* Global Resets & Typography */
-        html, body, [class*="css"] {{
-            font-family: 'Inter', sans-serif;
-            color: var(--text-color) !important;
-        }}
-        
-        h1, h2, h3, h4, h5, h6, p, span, div {{
-            color: var(--text-color);
-        }}
-        
-        h1, h2, h3 {{
-            font-family: 'Orbitron', sans-serif !important;
-            letter-spacing: 2px;
-            text-transform: uppercase;
-        }}
+    .stApp {
+        background: radial-gradient(
+            circle at top right, var(--ff-soft), transparent 45%
+        ), var(--ff-bg);
+    }
 
-        /* Animated Background Gradient */
-        .stApp {{
-            background: {bg_gradient};
-            background-size: 400% 400%;
-            animation: gradientBG 15s ease infinite;
-        }}
+    html, body, .stApp {
+        font-family: ui-rounded, 'Avenir Next', Arial, sans-serif;
+    }
 
-        @keyframes gradientBG {{
-            0% {{ background-position: 0% 50%; }}
-            50% {{ background-position: 100% 50%; }}
-            100% {{ background-position: 0% 50%; }}
-        }}
+    h1, h2, h3, h4 {
+        font-family: ui-rounded, 'Avenir Next', Arial, sans-serif !important;
+        color: #304A67 !important;
+        letter-spacing: -0.5px;
+        text-transform: none !important;
+    }
 
-        /* Legendary Header */
-        .main-header {{
-            background: var(--primary-gradient);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            font-size: 4rem !important;
-            font-weight: 900 !important;
-            text-align: center;
-            text-shadow: 0 0 20px rgba(0, 242, 96, 0.5);
-            animation: glow 2s ease-in-out infinite alternate;
-            margin-bottom: 0 !important;
-        }}
+    .block-container {
+        max-width: 1250px;
+        padding-top: 3.5rem;
+        padding-bottom: 3rem;
+    }
 
-        @keyframes glow {{
-            from {{ text-shadow: 0 0 10px rgba(0, 242, 96, 0.5); }}
-            to {{ text-shadow: 0 0 30px rgba(5, 117, 230, 0.8), 0 0 10px rgba(0, 242, 96, 0.5); }}
-        }}
+    /* Main header */
 
-        .sub-header {{
-            font-family: 'Rajdhani', sans-serif;
-            font-size: 1.5rem !important;
-            color: var(--text-color) !important;
-            text-align: center;
-            margin-bottom: 3rem !important;
-            letter-spacing: 4px;
-            opacity: 0.8;
-        }}
+    .ff-hero {
+        background: linear-gradient(135deg, var(--ff-soft), #FFFFFF);
+        border: 1px solid #D8E5F0;
+        border-radius: 28px;
+        padding: 28px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        box-shadow: 0 6px 24px #304A6710;
+    }
 
-        /* Glassmorphism Cards */
-        .legendary-card {{
-            background: var(--glass-bg);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            border: 1px solid var(--glass-border);
-            border-radius: 20px;
-            padding: 2rem;
-            margin: 1rem 0;
-            box-shadow: var(--card-shadow);
-            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-            position: relative;
-            overflow: hidden;
-        }}
+    .main-header {
+        font-size: clamp(2rem, 4vw, 3.2rem) !important;
+        font-weight: 800 !important;
+        color: #304A67 !important;
+        margin: 0 !important;
+    }
 
-        .legendary-card:hover {{
-            transform: translateY(-5px) scale(1.01);
-            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.2);
-            border-color: var(--neon-blue);
-        }}
+    .sub-header {
+        color: #627D98 !important;
+        font-size: 1rem !important;
+        letter-spacing: 0 !important;
+        margin-top: 12px !important;
+    }
 
-        /* Metric Styling */
-        div[data-testid="stMetric"] {{
-            background: {metric_bg};
-            border-radius: 15px;
-            padding: 15px;
-            border: 1px solid var(--glass-border);
-            transition: all 0.3s ease;
-        }}
+    .ff-mascot {
+        font-size: 75px;
+        background: #FFFFFF;
+        border-radius: 30px;
+        width: 120px;
+        height: 120px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        animation: ff-float 3s ease-in-out infinite;
+    }
 
-        div[data-testid="stMetric"]:hover {{
-            background: rgba(255, 255, 255, 0.1);
-            box-shadow: 0 0 15px rgba(0, 243, 255, 0.2);
-            border-color: var(--neon-blue);
-        }}
+    @keyframes ff-float {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-6px); }
+    }
 
-        div[data-testid="stMetricLabel"] {{
-            font-family: 'Rajdhani', sans-serif;
-            font-weight: 600;
-            color: var(--text-color);
-            opacity: 0.7;
-        }}
+    @media (prefers-reduced-motion: reduce) {
+        .ff-mascot { animation: none; }
+    }
 
-        div[data-testid="stMetricValue"] {{
-            font-family: 'Orbitron', sans-serif;
-            background: var(--primary-gradient);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            font-size: 2rem !important;
-        }}
+    /* Sidebar */
 
-        /* Buttons */
-        .stButton > button {{
-            background: linear-gradient(90deg, #00f260, #0575e6);
-            color: white !important;
-            border: none;
-            border-radius: 50px;
-            padding: 0.6rem 2rem;
-            font-family: 'Rajdhani', sans-serif;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 2px;
-            transition: all 0.3s ease;
-            box-shadow: 0 4px 15px rgba(0, 242, 96, 0.4);
-        }}
+    section[data-testid="stSidebar"] {
+        background: #E5EEF8 !important;
+        border-right: 1px solid #D4E0ED;
+    }
 
-        .stButton > button:hover {{
-            transform: translateY(-3px);
-            box-shadow: 0 8px 25px rgba(5, 117, 230, 0.6);
-            background: linear-gradient(90deg, #0575e6, #00f260);
-            color: white !important;
-        }}
+    [data-testid="stHeader"] {
+        background: transparent;
+    }
 
-        /* Inputs */
-        .stTextInput input, .stNumberInput input, .stSelectbox select {{
-            background: {input_bg} !important;
-            border: 1px solid var(--glass-border) !important;
-            border-radius: 10px !important;
-            color: {input_text} !important;
-            font-family: 'Inter', sans-serif;
-            transition: all 0.3s ease;
-        }}
+    /* Buttons */
 
-        .stTextInput input:focus, .stNumberInput input:focus, .stSelectbox select:focus {{
-            border-color: var(--neon-blue) !important;
-            box-shadow: 0 0 15px rgba(0, 243, 255, 0.3) !important;
-        }}
-        
-        /* Input Labels */
-        .stTextInput label, .stNumberInput label, .stSelectbox label {{
-            color: var(--text-color) !important;
-        }}
+    .stButton > button,
+    .stDownloadButton > button,
+    .stFormSubmitButton > button {
+        background: #FFFFFF;
+        color: #304A67;
+        border: 1px solid #D0DDEB;
+        border-radius: 16px;
+        padding: 10px 20px;
+        font-weight: 600;
+        transition: background 0.2s, transform 0.2s;
+    }
 
-        /* Sidebar */
-        section[data-testid="stSidebar"] {{
-            background: {sidebar_bg};
-            border-right: 1px solid var(--glass-border);
-        }}
-        
-        section[data-testid="stSidebar"] h1, section[data-testid="stSidebar"] h2, section[data-testid="stSidebar"] h3, section[data-testid="stSidebar"] span {{
-            color: var(--text-color) !important;
-        }}
+    button[data-testid="baseButton-primary"],
+    button[kind="primary"] {
+        background: var(--ff-accent) !important;
+        color: white !important;
+        border: none !important;
+    }
 
-        /* Tabs */
-        .stTabs [data-baseweb="tab-list"] {{
-            background-color: transparent;
-            border-bottom: 1px solid var(--glass-border);
-        }}
+    .stButton > button:hover,
+    .stDownloadButton > button:hover,
+    .stFormSubmitButton > button:hover {
+        background: var(--ff-soft);
+        color: #304A67;
+        border-color: var(--ff-accent);
+        transform: translateY(-2px);
+    }
 
-        .stTabs [data-baseweb="tab"] {{
-            color: var(--text-color);
-            font-family: 'Rajdhani', sans-serif;
-            font-weight: 600;
-            font-size: 1.1rem;
-            opacity: 0.7;
-        }}
+    /* Input fields */
 
-        .stTabs [data-baseweb="tab"][aria-selected="true"] {{
-            color: var(--neon-blue);
-            border-bottom-color: var(--neon-blue);
-            opacity: 1;
-        }}
+    .stTextInput input,
+    .stNumberInput input,
+    .stTextArea textarea {
+        background: #FFFFFF !important;
+        color: #304A67 !important;
+        border-radius: 12px !important;
+    }
 
-        /* Custom Scrollbar */
-        ::-webkit-scrollbar {{
-            width: 10px;
-        }}
+    [data-baseweb="input"],
+    [data-baseweb="textarea"],
+    [data-baseweb="select"] > div {
+        border-radius: 12px !important;
+        background: #FFFFFF;
+    }
 
-        ::-webkit-scrollbar-track {{
-            background: {sidebar_bg};
-        }}
+    /* Dashboard navigation */
 
-        ::-webkit-scrollbar-thumb {{
-            background: #888;
-            border-radius: 5px;
-        }}
+    .element-container:has(.ff-nav-anchor) {
+        display: none;
+    }
 
-        ::-webkit-scrollbar-thumb:hover {{
-            background: #555;
-        }}
-        
-        /* Status Indicators */
-        .status-indicator {{
-            display: inline-block;
-            width: 10px;
-            height: 10px;
-            border-radius: 50%;
-            margin-right: 8px;
-            box-shadow: 0 0 10px currentColor;
-        }}
-        
-        .status-active {{ background-color: var(--neon-green); color: var(--neon-green); }}
-        .status-warning {{ background-color: #ffaa00; color: #ffaa00; }}
-        .status-error {{ background-color: #ff0055; color: #ff0055; }}
+    :is(
+        [role="radiogroup"][aria-label="Navigation"],
+        .element-container:has(.ff-nav-anchor)
+        + .element-container [role="radiogroup"]
+    ) {
+        display: grid !important;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+    }
 
-        </style>
-    """, unsafe_allow_html=True)
+    :is(
+        [role="radiogroup"][aria-label="Navigation"],
+        .element-container:has(.ff-nav-anchor)
+        + .element-container [role="radiogroup"]
+    ) > label {
+        background: #DCEBFA;
+        border-radius: 18px;
+        border: 2px solid transparent;
+        padding: 18px 12px;
+        margin: 0 !important;
+        min-height: 65px;
+    }
+
+    [role="radiogroup"][aria-label="Navigation"] > label:nth-child(2),
+    [role="radiogroup"][aria-label="Navigation"] > label:nth-child(6) {
+        background: #DCF0E0;
+    }
+
+    [role="radiogroup"][aria-label="Navigation"] > label:nth-child(3) {
+        background: #F8EBD6;
+    }
+
+    [role="radiogroup"][aria-label="Navigation"] > label:nth-child(4) {
+        background: #E4E3FA;
+    }
+
+    :is(
+        [role="radiogroup"][aria-label="Navigation"],
+        .element-container:has(.ff-nav-anchor)
+        + .element-container [role="radiogroup"]
+    ) > label:has(input:checked) {
+        border-color: var(--ff-accent);
+        box-shadow: 0 3px 12px #304A6715;
+    }
+
+    /* Metrics */
+
+    [data-testid="stMetric"] {
+        background: #FFFFFF;
+        border: 1px solid #DCE6F1;
+        border-radius: 20px;
+        padding: 18px;
+        box-shadow: 0 4px 15px #304A670A;
+    }
+
+    [data-testid="stMetricValue"] {
+        color: var(--ff-accent) !important;
+        font-weight: 750;
+    }
+
+    /* Expanders */
+
+    [data-testid="stExpander"] {
+        background: #FFFFFF;
+        border-radius: 16px;
+    }
+
+    /* Chatbot */
+
+    [data-testid="stChatMessage"] {
+        background: #FFFFFF !important;
+        border: 1px solid #DDE7F2;
+        border-radius: 18px !important;
+        padding: 16px !important;
+        margin-bottom: 10px;
+    }
+
+    [data-testid="stChatMessage"]:nth-child(even) {
+        background: var(--ff-soft) !important;
+    }
+
+    /* Status badges */
+
+    .ff-status {
+        background: white;
+        border: 1px solid #DDE7F2;
+        border-radius: 14px;
+        padding: 12px;
+        color: #304A67;
+        font-weight: 600;
+    }
+
+    /* Progress bar */
+
+    .stProgress [role="progressbar"] > div {
+        background: var(--ff-accent);
+        border-radius: 20px;
+    }
+
+    @media (max-width: 650px) {
+        .ff-hero {
+            padding: 18px;
+        }
+
+        .ff-mascot {
+            width: 75px;
+            height: 75px;
+            font-size: 45px;
+        }
+
+        [role="radiogroup"][aria-label="Navigation"] {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    </style>
+    """
+
+    css = (
+        css.replace("BG_COLOR", bg)
+        .replace("ACCENT_COLOR", accent)
+        .replace("SOFT_COLOR", soft)
+    )
+
+    st.markdown(css, unsafe_allow_html=True)
+
 
 def render_legendary_header():
-    st.markdown('<h1 class="main-header">FOREVER FIT</h1>', unsafe_allow_html=True)
-    st.markdown('<p class="sub-header">EVOLVE • TRANSCEND • CONQUER</p>', unsafe_allow_html=True)
+    st.markdown("""
+    <div class="ff-hero">
+        <div>
+            <h1 class="main-header">Forever Fit ⚡</h1>
+            <p class="sub-header">
+                Small steps. Big gains.
+            </p>
+            <p style="color:#627D98;">
+                Your personal AI fitness buddy
+            </p>
+        </div>
+        <div class="ff-mascot">🤖</div>
+    </div>
+    """, unsafe_allow_html=True)
+
 
 @contextmanager
 def card_container(key=None):
-    """Context manager that wraps content in a glassmorphism card."""
-    st.markdown('<div class="legendary-card">', unsafe_allow_html=True)
-    try:
+    with st.container(border=True):
         yield
-    finally:
-        st.markdown('</div>', unsafe_allow_html=True)
+
 
 def render_status_badge(status, label):
-    color_class = "status-active" if status else "status-warning"
-    st.markdown(f"""
-        <div style="display: flex; align-items: center; background: rgba(255,255,255,0.05); padding: 8px 16px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.1);">
-            <span class="status-indicator {color_class}"></span>
-            <span style="font-family: 'Rajdhani'; font-weight: 600; color: white;">{label}</span>
-        </div>
-    """, unsafe_allow_html=True)
+    from html import escape
+    icon = "🟢" if status else "🟠"
+
+    st.markdown(
+        f'<div class="ff-status">{icon} {escape(str(label))}</div>',
+        unsafe_allow_html=True
+    )
+

@@ -23,190 +23,129 @@ class WorkoutRecommendationEngine:
         self.user_responses = {}
         self.workout_plan = {}
         
-    def get_foundational_questions(self) -> List[Dict]:
-        """The 10 foundational questions for personalized workout planning"""
-        return [
-            {
-                "id": "primary_goal",
-                "question": "Beyond just 'getting fit,' what is the single most important, specific outcome you want to achieve in the next 3 to 6 months?",
-                "type": "selectbox",
-                "options": [
-                    "Lose 5-15 kg of body fat",
-                    "Build noticeable muscle mass",
-                    "Run 5K without stopping",
-                    "Increase overall strength significantly", 
-                    "Improve energy and daily function",
-                    "Prepare for a specific event (wedding, vacation, etc.)",
-                    "Reduce back/joint pain through fitness",
-                    "Build confidence and feel better about my body"
-                ],
-                "why": "This cuts through vague goals and creates a specific target that guides every decision."
-            },
-            {
-                "id": "time_commitment", 
-                "question": "Looking at your typical week, how many days can you realistically commit to exercise?",
-                "type": "selectbox",
-                "options": ["2 days per week", "3 days per week", "4 days per week", "5 days per week", "6+ days per week"],
-                "why": "Realism is the key to consistency. The plan must fit your actual life."
-            },
-            {
-                "id": "session_length",
-                "question": "How long can each workout session realistically be?",
-                "type": "selectbox", 
-                "options": ["20-30 minutes", "30-45 minutes", "45-60 minutes", "60+ minutes"],
-                "why": "Time constraints determine exercise selection and workout structure."
-            },
-            {
-                "id": "workout_location",
-                "question": "Where will you be doing most of your workouts?",
-                "type": "selectbox",
-                "options": ["Home with no equipment", "Home with basic equipment (dumbbells, bands)", "Home gym setup", "Commercial gym", "Outdoor/park", "Mix of locations"],
-                "why": "Equipment availability dictates the entire exercise library we can use."
-            },
-            {
-                "id": "injuries_conditions",
-                "question": "Do you have any current injuries, past injuries, or medical conditions I should know about?",
-                "type": "multiselect",
-                "options": ["None", "Lower back issues", "Knee problems", "Shoulder/neck pain", "High blood pressure", "Diabetes", "Heart condition", "Other chronic condition"],
-                "why": "Safety is priority #1. This determines exercise modifications and restrictions."
-            },
-            {
-                "id": "fitness_history",
-                "question": "How would you describe your exercise history over the last 2 years?",
-                "type": "selectbox",
-                "options": [
-                    "Complete beginner - little to no exercise",
-                    "Occasional exerciser - on and off for months", 
-                    "Consistent beginner - regular light exercise",
-                    "Intermediate - consistent moderate exercise",
-                    "Advanced - consistent intense training"
-                ],
-                "why": "This determines starting intensity and exercise complexity."
-            },
-            {
-                "id": "daily_activity",
-                "question": "Rate your daily physical activity level outside of planned workouts (1-10 scale)",
-                "type": "slider",
-                "range": [1, 10],
-                "labels": {"1": "Desk job, mostly sedentary", "10": "Very active job, always moving"},
-                "why": "Total daily activity affects recovery needs and workout intensity."
-            },
-            {
-                "id": "sleep_stress",
-                "question": "How many hours of quality sleep do you typically get per night?",
-                "type": "selectbox",
-                "options": ["Less than 6 hours", "6-7 hours", "7-8 hours", "8+ hours"],
-                "why": "Recovery determines how hard you can train and how fast you'll see results."
-            },
-            {
-                "id": "stress_level",
-                "question": "How would you describe your current stress levels?",
-                "type": "selectbox", 
-                "options": ["Low stress", "Manageable stress", "High stress", "Very high stress"],
-                "why": "High stress affects recovery and may require modified training intensity."
-            },
-            {
-                "id": "past_obstacles",
-                "question": "What has caused you to fall off track with fitness plans in the past?",
-                "type": "multiselect",
-                "options": [
-                    "Too time consuming",
-                    "Too complicated/confusing", 
-                    "Got bored with routine",
-                    "Too intense/difficult",
-                    "Lack of visible results",
-                    "Injuries or pain",
-                    "Life got busy",
-                    "Lost motivation",
-                    "No accountability"
-                ],
-                "why": "Learning from past failures helps build a resilient plan."
-            }
-        ]
+    def get_foundational_questions(self):
+        return [{'id': 'primary_goal',
+          'question': 'What is your fitness goal?',
+          'type': 'selectbox',
+          'options': ['Lose body fat',
+                      'Build noticeable muscle mass',
+                      'Increase overall strength significantly',
+                      'Improve energy and daily function',
+                      'Run 5K without stopping'],
+          'why': 'This cuts through vague goals and creates a specific target that guides '
+                 'every decision.'},
+         {'id': 'biometrics',
+          'question': 'Enter your body measurements',
+          'type': 'form',
+          'fields': {'age': {'type': 'number', 'min': 18, 'max': 80},
+                     'height_cm': {'type': 'number', 'min': 140, 'max': 220},
+                     'weight_kg': {'type': 'number', 'min': 40, 'max': 200},
+                     'gender': {'type': 'selectbox',
+                                'options': ['Male', 'Female', 'Prefer not to say']}},
+          'why': 'Essential for calculating caloric needs and setting realistic goals.'},
+         {'id': 'fitness_history',
+          'question': 'What is your fitness experience?',
+          'type': 'selectbox',
+          'options': ['Complete beginner - little to no exercise',
+                      'Occasional exerciser - on and off for months',
+                      'Consistent beginner - regular light exercise',
+                      'Intermediate - consistent moderate exercise',
+                      'Advanced - consistent intense training'],
+          'why': 'This determines starting intensity and exercise complexity.'},
+         {'id': 'workout_schedule',
+          'question': 'How often can you exercise?',
+          'type': 'form',
+          'fields': {'time_commitment': {'type': 'selectbox',
+                                         'label': 'Workout days per week',
+                                         'options': ['2 days per week',
+                                                     '3 days per week',
+                                                     '4 days per week',
+                                                     '5 days per week',
+                                                     '6+ days per week']},
+                     'session_length': {'type': 'selectbox',
+                                        'label': 'Workout duration',
+                                        'options': ['20-30 minutes',
+                                                    '30-45 minutes',
+                                                    '45-60 minutes',
+                                                    '60+ minutes']}},
+          'why': 'Creates a schedule that fits your available time.'}]
     
-    def get_architectural_questions(self) -> List[Dict]:
-        """The 5 architectural questions for plan structure"""
-        return [
-            {
-                "id": "biometrics",
-                "question": "Please provide your basic information for personalized calculations",
-                "type": "form",
-                "fields": {
-                    "age": {"type": "number", "min": 16, "max": 80},
-                    "height_cm": {"type": "number", "min": 140, "max": 220},
-                    "weight_kg": {"type": "number", "min": 40, "max": 200},
-                    "gender": {"type": "selectbox", "options": ["Male", "Female", "Prefer not to say"]}
-                },
-                "why": "Essential for calculating caloric needs and setting realistic goals."
-            },
-            {
-                "id": "training_split",
-                "question": "Do you have a preference for workout structure?",
-                "type": "selectbox",
-                "options": [
-                    "Full Body (all muscles each session) - RECOMMENDED for beginners",
-                    "Upper/Lower Split (alternating days)",
-                    "Push/Pull/Legs Split", 
-                    "Let you decide based on my schedule"
-                ],
-                "why": "Training split affects weekly schedule and exercise selection."
-            },
-            {
-                "id": "cardio_preference", 
-                "question": "How much time per week can you dedicate to cardio?",
-                "type": "selectbox",
-                "options": ["0-30 minutes", "30-60 minutes", "60-90 minutes", "90+ minutes"],
-                "why": "Cardio programming must fit within total time commitment."
-            },
-            {
-                "id": "cardio_type",
-                "question": "What type of cardio do you prefer?",
-                "type": "selectbox",
-                "options": [
-                    "LISS - Steady pace (walking, light jogging)",
-                    "HIIT - High intensity intervals", 
-                    "Mixed - Variety of both",
-                    "Whatever is most effective"
-                ],
-                "why": "Preference affects adherence and enjoyment."
-            },
-            {
-                "id": "movement_confidence",
-                "question": "Rate your confidence with these basic movements (1-5 scale)",
-                "type": "form",
-                "fields": {
-                    "squat": {"type": "slider", "min": 1, "max": 5, "label": "Bodyweight Squat"},
-                    "pushup": {"type": "slider", "min": 1, "max": 5, "label": "Push-up"},
-                    "row": {"type": "slider", "min": 1, "max": 5, "label": "Pulling/Rowing motion"},
-                    "overhead": {"type": "slider", "min": 1, "max": 5, "label": "Overhead Press"}
-                },
-                "why": "Determines starting exercise variations and progressions."
-            }
-        ]
+    def get_architectural_questions(self):
+        return [{'id': 'workout_location',
+          'question': 'Where will you exercise?',
+          'type': 'selectbox',
+          'options': ['Home with no equipment',
+                      'Home with basic equipment (dumbbells, bands)',
+                      'Home gym setup',
+                      'Commercial gym',
+                      'Outdoor/park',
+                      'Mix of locations'],
+          'why': 'Equipment availability dictates the entire exercise library we can use.'},
+         {'id': 'injuries_conditions',
+          'question': 'Do you have any injuries or health conditions?',
+          'type': 'multiselect',
+          'options': ['None',
+                      'Lower back issues',
+                      'Knee problems',
+                      'Shoulder/neck pain',
+                      'High blood pressure',
+                      'Diabetes',
+                      'Heart condition',
+                      'Other chronic condition'],
+          'why': 'Safety is priority #1. This determines exercise modifications and '
+                 'restrictions.'}]
 
 class PersonalizedWorkoutGenerator:
     def __init__(self, responses: Dict):
         self.responses = responses
         
-    def generate_plan(self) -> Dict:
-        """Generate a complete personalized workout plan"""
-        
-        # Analyze responses to determine plan parameters
-        plan_params = self._analyze_responses()
-        
-        # Generate the actual workout plan
-        workout_plan = {
-            "plan_overview": self._create_plan_overview(plan_params),
-            "weekly_schedule": self._create_weekly_schedule(plan_params),
-            "exercise_library": self._create_exercise_library(plan_params),
-            "progression_rules": self._create_progression_rules(plan_params),
-            "nutrition_guidelines": self._create_nutrition_guidelines(plan_params),
-            "success_metrics": self._create_success_metrics(plan_params)
+
+    def generate_plan(self, previous_plan=None) -> Dict:
+        self.previous_plan = previous_plan or {}
+
+        params = self._analyze_responses()
+
+        library = self._create_exercise_library(params)
+
+        return {
+            "plan_overview": self._create_plan_overview(params),
+            "weekly_schedule": self._create_weekly_schedule(
+                params, library
+            ),
+            "exercise_library": library,
+            "progression_rules": self._create_progression_rules(params),
+            "nutrition_guidelines": self._create_nutrition_guidelines(params),
+            "success_metrics": self._create_success_metrics(params)
         }
-        
-        return workout_plan
     
     def _analyze_responses(self) -> Dict:
+
+        # COMBINED_SHORT_WORKOUT_V1
+        from copy import deepcopy
+
+        self.responses = deepcopy(self.responses)
+
+        schedule = self.responses.get("workout_schedule", {})
+
+        self.responses["time_commitment"] = schedule.get(
+            "time_commitment",
+            self.responses.get("time_commitment", "3 days per week")
+        )
+
+        self.responses["session_length"] = schedule.get(
+            "session_length",
+            self.responses.get("session_length", "30-45 minutes")
+        )
+
+        self.responses.setdefault(
+            "fitness_history",
+            "Complete beginner - little to no exercise"
+        )
+
+        self.responses.setdefault("sleep_stress", "Not provided")
+        self.responses.setdefault("stress_level", "Not provided")
+        self.responses.setdefault("past_obstacles", [])
+
         """Analyze user responses to determine plan parameters"""
         
         # Determine experience level
@@ -299,107 +238,418 @@ class PersonalizedWorkoutGenerator:
             "experience_level": params["experience_level"]
         }
     
-    def _create_weekly_schedule(self, params: Dict) -> Dict:
-        """Create weekly workout schedule"""
-        
-        days = params["days_per_week"]
-        experience = params["experience_level"]
-        
-        if days <= 3:
-            # Full body workouts
-            if experience == "beginner":
-                schedule = {
-                    "Monday": "Full Body Foundation",
-                    "Wednesday": "Full Body Strength", 
-                    "Friday": "Full Body Power" if days == 3 else None
-                }
-            else:
-                schedule = {
-                    "Monday": "Full Body Push Focus",
-                    "Wednesday": "Full Body Pull Focus",
-                    "Friday": "Full Body Legs Focus" if days == 3 else None
-                }
-        elif days == 4:
-            # Upper/Lower split
-            schedule = {
-                "Monday": "Upper Body Strength",
-                "Tuesday": "Lower Body Power",
-                "Thursday": "Upper Body Hypertrophy", 
-                "Friday": "Lower Body Strength"
-            }
-        else:
-            # Push/Pull/Legs split
-            schedule = {
-                "Monday": "Push (Chest, Shoulders, Triceps)",
-                "Tuesday": "Pull (Back, Biceps)",
-                "Wednesday": "Legs (Quads, Glutes, Hamstrings)",
-                "Thursday": "Push (Volume Focus)",
-                "Friday": "Pull (Strength Focus)",
-                "Saturday": "Legs (Power Focus)" if days == 6 else None
-            }
-            
-        # Remove None values
-        schedule = {k: v for k, v in schedule.items() if v is not None}
-        
-        return {
-            "weekly_structure": schedule,
-            "rest_days": "Take at least 1-2 complete rest days per week",
-            "active_recovery": "Light walking, stretching, or yoga on rest days"
+
+    def _create_weekly_schedule(
+        self, params: Dict, library=None
+    ) -> Dict:
+
+        import random
+
+        library = (
+            self._create_exercise_library(params)
+            if library is None else library
+        )
+
+        location = self.responses.get(
+            "workout_location", "Home with no equipment"
+        )
+
+        restrictions = self.responses.get(
+            "injuries_conditions", []
+        )
+
+        result = {
+            "weekly_structure": {},
+            "daily_sessions": {},
+            "location": location,
+            "review_reason": "",
+            "rest_days": "Include recovery time between demanding sessions.",
+            "active_recovery": "Gentle movement or rest as comfortable."
         }
-    
-    def _create_exercise_library(self, params: Dict) -> Dict:
-        """Create equipment-appropriate exercise library"""
-        
-        equipment = params["equipment_level"]
+
+        if not restrictions:
+            result["review_reason"] = (
+                "Please complete the injuries and health conditions question."
+            )
+            return result
+
+        if any(item != "None" for item in restrictions):
+            result["review_reason"] = (
+                "Your selected conditions require individual professional "
+                "review before an automatic workout plan is generated."
+            )
+            return result
+
+        days = max(2, min(6, params["days_per_week"]))
+        minutes = params["session_minutes"]
+        focus = params["primary_focus"]
         experience = params["experience_level"]
-        injuries = params["injuries"]
-        
-        # Base exercise library by equipment level
-        if equipment == "bodyweight":
-            exercises = {
-                "push": ["Push-ups", "Pike Push-ups", "Tricep Dips", "Wall Push-ups"],
-                "pull": ["Superman", "Reverse Snow Angels", "Door Frame Rows"],
-                "squat": ["Bodyweight Squats", "Jump Squats", "Single Leg Squats"],
-                "lunge": ["Forward Lunges", "Reverse Lunges", "Lateral Lunges"],
-                "core": ["Planks", "Side Planks", "Mountain Climbers", "Dead Bug"],
-                "cardio": ["Jumping Jacks", "High Knees", "Burpees", "Step-ups"]
-            }
-        elif equipment == "home_basic":
-            exercises = {
-                "push": ["Dumbbell Press", "Overhead Press", "Push-ups", "Chest Flyes"],
-                "pull": ["Dumbbell Rows", "Reverse Flyes", "Band Pull-aparts"],
-                "squat": ["Goblet Squats", "Dumbbell Squats", "Jump Squats"],
-                "lunge": ["Dumbbell Lunges", "Bulgarian Split Squats", "Step-ups"],
-                "core": ["Russian Twists", "Weighted Planks", "Dumbbell Deadbugs"],
-                "cardio": ["Dumbbell Thrusters", "Renegade Rows", "Mountain Climbers"]
-            }
-        else:  # Full gym
-            exercises = {
-                "push": ["Bench Press", "Overhead Press", "Dips", "Push-ups"],
-                "pull": ["Pull-ups", "Rows", "Lat Pulldowns", "Face Pulls"],
-                "squat": ["Back Squats", "Front Squats", "Goblet Squats"],
-                "lunge": ["Walking Lunges", "Bulgarian Split Squats", "Step-ups"],
-                "core": ["Planks", "Hanging Leg Raises", "Cable Crunches"],
-                "cardio": ["Treadmill", "Rowing Machine", "Bike", "Elliptical"]
-            }
-        
-        # Modify for injuries
-        if "Lower back issues" in injuries:
-            # Remove/modify exercises that stress the lower back
-            if "Back Squats" in exercises.get("squat", []):
-                exercises["squat"] = ["Goblet Squats", "Front Squats", "Wall Sits"]
-                
-        if "Knee problems" in injuries:
-            # Modify high-impact exercises
-            exercises["cardio"] = [ex for ex in exercises.get("cardio", []) if "Jump" not in ex]
-            
-        # Adjust for experience level
+
+        weekdays = {
+            2: ["Monday", "Thursday"],
+            3: ["Monday", "Wednesday", "Friday"],
+            4: ["Monday", "Tuesday", "Thursday", "Saturday"],
+            5: ["Monday", "Tuesday", "Wednesday", "Friday", "Saturday"],
+            6: ["Monday", "Tuesday", "Wednesday",
+                "Thursday", "Friday", "Saturday"]
+        }[days]
+
+        full_body = [
+            "push", "squat", "pull", "core", "cardio"
+        ]
+
+        upper = ["push", "pull", "core", "cardio"]
+        lower = ["squat", "lunge", "core", "cardio"]
+        recovery = ["cardio", "core"]
+
+        if focus == "endurance":
+            patterns = [
+                ("Cardio & Core", ["cardio", "core", "lunge"]),
+                ("Full Body Conditioning", full_body),
+                ("Endurance Practice", ["cardio", "squat", "core"]),
+                ("Light Movement", recovery)
+            ]
+
+        elif focus == "fat_loss":
+            patterns = [
+                ("Full Body Fitness", full_body),
+                ("Cardio & Core", ["cardio", "core", "pull"]),
+                ("Strength & Movement", ["squat", "push", "pull", "cardio"]),
+                ("Light Movement", recovery)
+            ]
+
+        elif days <= 3:
+            patterns = [
+                ("Full Body Strength", full_body),
+                ("Lower Body & Pull", [
+                    "squat", "pull", "lunge", "core"
+                ]),
+                ("Upper Body & Core", [
+                    "push", "pull", "core", "cardio"
+                ])
+            ]
+
+        else:
+            patterns = [
+                ("Upper Body", upper),
+                ("Lower Body", lower),
+                ("Light Movement", recovery),
+                ("Upper Body Variation", upper),
+                ("Lower Body Variation", lower),
+                ("Cardio & Core", recovery)
+            ]
+
+        max_exercises = (
+            3 if minutes <= 30 else
+            4 if minutes <= 45 else 5
+        )
+
         if experience == "beginner":
-            # Start with easier variations
-            for category in exercises:
-                exercises[category] = exercises[category][:2]  # Limit options for simplicity
-                
-        return exercises
+            max_exercises = min(max_exercises, 4)
+
+        previous_sessions = getattr(
+            self, "previous_plan", {}
+        ).get("weekly_schedule", {}).get(
+            "daily_sessions", {}
+        )
+
+        used = {}
+
+        for index, day in enumerate(weekdays):
+            title, categories = patterns[index % len(patterns)]
+
+            if experience == "beginner" and days >= 5:
+                if index in (2, 5):
+                    title = "Light Recovery Movement"
+                    categories = recovery
+
+            old_exercises = {
+                item.get("exercise")
+                for item in previous_sessions.get(
+                    day, {}
+                ).get("exercises", [])
+            }
+
+            exercises = []
+
+            for category in categories[:max_exercises]:
+
+                choices = library.get(category, [])
+
+                if not choices:
+                    continue
+
+                fresh = [
+                    exercise for exercise in choices
+                    if exercise not in old_exercises
+                ]
+
+                candidates = fresh or choices
+
+                ranked = sorted(
+                    candidates,
+                    key=lambda name: (
+                        used.get(name, 0)
+                        + random.random()
+                    )
+                )
+
+                selected = ranked[0]
+
+                used[selected] = (
+                    used.get(selected, 0) + 1
+                )
+
+                exercises.append({
+                    "category": category,
+                    "exercise": selected,
+                    "alternatives": [
+                        item for item in choices
+                        if item != selected
+                    ]
+                })
+
+            result["weekly_structure"][day] = title
+
+            result["daily_sessions"][day] = {
+                "focus": title,
+                "duration": minutes,
+                "exercises": exercises
+            }
+
+        return result
+    
+
+    # ADAPTIVE_WORKOUT_V4
+    def _create_exercise_library(self, params: Dict) -> Dict:
+
+        location = self.responses.get(
+            "workout_location", "Home with no equipment"
+        )
+
+        libraries = {
+            "Home with no equipment": {
+                "push": [
+                    "Wall Push-ups", "Knee Push-ups",
+                    "Standard Push-ups", "Pike Push-ups",
+                    "Close-Grip Push-ups"
+                ],
+                "pull": [
+                    "Standing Shoulder Blade Squeezes",
+                    "Prone W Raises", "Prone Y Raises",
+                    "Reverse Snow Angels", "Prone T Raises"
+                ],
+                "squat": [
+                    "Bodyweight Squats", "Partial Squats",
+                    "Sumo Squats", "Pause Squats"
+                ],
+                "lunge": [
+                    "Reverse Lunges", "Static Split Squats",
+                    "Forward Lunges", "Lateral Lunges"
+                ],
+                "core": [
+                    "Dead Bugs", "Bird Dogs", "Glute Bridges",
+                    "Planks", "Side Planks"
+                ],
+                "cardio": [
+                    "Marching in Place", "Step Touch",
+                    "Shadow Boxing", "Standing Knee Raises",
+                    "Low-Impact Mountain Climbers"
+                ]
+            },
+
+            "Home with basic equipment (dumbbells, bands)": {
+                "push": [
+                    "Dumbbell Floor Press",
+                    "Dumbbell Shoulder Press",
+                    "Resistance Band Chest Press",
+                    "Dumbbell Lateral Raises"
+                ],
+                "pull": [
+                    "Dumbbell Rows", "Dumbbell Bicep Curls",
+                    "Band Pull-Aparts", "Hammer Curls",
+                    "Dumbbell Reverse Flyes"
+                ],
+                "squat": [
+                    "Goblet Squats", "Dumbbell Squats",
+                    "Resistance Band Squats",
+                    "Dumbbell Sumo Squats"
+                ],
+                "lunge": [
+                    "Bodyweight Reverse Lunges",
+                    "Dumbbell Reverse Lunges",
+                    "Dumbbell Split Squats",
+                    "Dumbbell Lateral Lunges"
+                ],
+                "core": [
+                    "Dead Bugs", "Bird Dogs",
+                    "Dumbbell Suitcase Holds",
+                    "Glute Bridges"
+                ],
+                "cardio": [
+                    "Marching in Place", "Shadow Boxing",
+                    "Low-Impact Step Touch", "Brisk Walking"
+                ]
+            },
+
+            "Home gym setup": {
+                "push": [
+                    "Dumbbell Bench Press",
+                    "Incline Dumbbell Press",
+                    "Seated Dumbbell Shoulder Press",
+                    "Dumbbell Chest Flyes"
+                ],
+                "pull": [
+                    "Supported Dumbbell Rows",
+                    "Dumbbell Hammer Curls",
+                    "Chest-Supported Rows",
+                    "Dumbbell Reverse Flyes"
+                ],
+                "squat": [
+                    "Goblet Squats", "Dumbbell Front Squats",
+                    "Dumbbell Sumo Squats",
+                    "Dumbbell Pause Squats"
+                ],
+                "lunge": [
+                    "Dumbbell Reverse Lunges",
+                    "Dumbbell Split Squats",
+                    "Walking Lunges",
+                    "Dumbbell Lateral Lunges"
+                ],
+                "core": [
+                    "Planks", "Dead Bugs",
+                    "Dumbbell Suitcase Holds",
+                    "Glute Bridges"
+                ],
+                "cardio": [
+                    "Brisk Walking", "Shadow Boxing",
+                    "Low-Impact Aerobics",
+                    "Marching in Place"
+                ]
+            },
+
+            "Commercial gym": {
+                "push": [
+                    "Machine Chest Press",
+                    "Machine Shoulder Press",
+                    "Dumbbell Bench Press",
+                    "Cable Triceps Pushdowns",
+                    "Cable Chest Flyes"
+                ],
+                "pull": [
+                    "Lat Pulldowns", "Seated Cable Rows",
+                    "Cable Bicep Curls", "Cable Face Pulls",
+                    "Chest-Supported Machine Rows"
+                ],
+                "squat": [
+                    "Leg Press", "Goblet Squats",
+                    "Hack Squat Machine",
+                    "Dumbbell Squats"
+                ],
+                "lunge": [
+                    "Bodyweight Split Squats",
+                    "Reverse Lunges",
+                    "Dumbbell Lunges",
+                    "Walking Lunges"
+                ],
+                "core": [
+                    "Dead Bugs", "Planks",
+                    "Cable Pallof Press",
+                    "Cable Crunches"
+                ],
+                "cardio": [
+                    "Treadmill Walking", "Stationary Bike",
+                    "Elliptical", "Rowing Machine"
+                ]
+            },
+
+            "Outdoor/park": {
+                "push": [
+                    "Standing Wall Push-ups",
+                    "Knee Push-ups", "Standard Push-ups",
+                    "Standing Arm Circles"
+                ],
+                "pull": [
+                    "Standing Scapular Retractions",
+                    "Standing W Raises",
+                    "Prone Y Raises",
+                    "Reverse Snow Angels"
+                ],
+                "squat": [
+                    "Outdoor Bodyweight Squats",
+                    "Partial Squats", "Sumo Squats",
+                    "Pause Squats"
+                ],
+                "lunge": [
+                    "Walking Lunges", "Reverse Lunges",
+                    "Static Split Squats", "Lateral Lunges"
+                ],
+                "core": [
+                    "Standing Knee-to-Elbow",
+                    "Bird Dogs", "Dead Bugs", "Planks"
+                ],
+                "cardio": [
+                    "Brisk Park Walking",
+                    "Easy Jogging",
+                    "Walking Intervals",
+                    "Outdoor Low-Impact Aerobics"
+                ]
+            },
+
+            "Mix of locations": {
+                "push": [
+                    "Wall Push-ups", "Knee Push-ups",
+                    "Standard Push-ups", "Close-Grip Push-ups"
+                ],
+                "pull": [
+                    "Prone W Raises", "Prone T Raises",
+                    "Shoulder Blade Squeezes",
+                    "Reverse Snow Angels"
+                ],
+                "squat": [
+                    "Bodyweight Squats", "Sumo Squats",
+                    "Pause Squats", "Partial Squats"
+                ],
+                "lunge": [
+                    "Reverse Lunges", "Walking Lunges",
+                    "Static Split Squats", "Lateral Lunges"
+                ],
+                "core": [
+                    "Standing Knee Raises", "Bird Dogs",
+                    "Glute Bridges", "Side Planks"
+                ],
+                "cardio": [
+                    "Outdoor Walking", "Indoor Marching",
+                    "Easy Jogging", "Shadow Boxing"
+                ]
+            }
+        }
+
+        selected = libraries.get(
+            location, libraries["Home with no equipment"]
+        )
+
+        experience = params["experience_level"]
+
+        limit = {
+            "beginner": 3,
+            "intermediate": 4,
+            "advanced": 5
+        }.get(experience, 3)
+
+        restrictions = self.responses.get(
+            "injuries_conditions", []
+        )
+
+        if not restrictions or any(
+            item != "None" for item in restrictions
+        ):
+            return {}
+
+        return {
+            category: exercises[:limit]
+            for category, exercises in selected.items()
+        }
     
     def _create_progression_rules(self, params: Dict) -> Dict:
         """Create clear progression guidelines"""
@@ -408,19 +658,19 @@ class PersonalizedWorkoutGenerator:
         
         if experience == "beginner":
             rules = {
-                "weeks_1_4": {
+                "weeks_1-4": {
                     "focus": "Master perfect form and build consistency",
                     "progression": "Only increase reps when you can complete all sets with perfect form",
                     "rep_ranges": "8-12 reps for strength exercises, 15-30 seconds for planks",
                     "rest_periods": "60-90 seconds between sets"
                 },
-                "weeks_5_8": {
+                "weeks_5-8": {
                     "focus": "Gradual intensity increase",
                     "progression": "Add weight in smallest increments (1-2kg) or increase reps by 1-2",
                     "rep_ranges": "10-15 reps for strength exercises",
                     "rest_periods": "60-90 seconds between sets"
                 },
-                "weeks_9_12": {
+                "weeks_9-12": {
                     "focus": "Consistent challenge and variety",
                     "progression": "Continue adding weight/reps, introduce exercise variations",
                     "rep_ranges": "8-15 reps depending on exercise",
@@ -504,84 +754,8 @@ def advanced_workout_planner_ui():
     """Advanced workout planner with comprehensive questionnaire"""
     
     # Add custom CSS for better readability
-    st.markdown("""
-    <style>
-        /* Improve selectbox and multiselect readability */
-        .stSelectbox label, .stMultiSelect label {
-            color: #FFFFFF !important;
-            font-weight: 500 !important;
-            font-size: 1rem !important;
-        }
-        
-        /* Selectbox dropdown options */
-        .stSelectbox div[data-baseweb="select"] > div {
-            background-color: #1E1E1E !important;
-            color: #FFFFFF !important;
-        }
-        
-        /* Dropdown menu items */
-        [data-baseweb="menu"] {
-            background-color: #2D2D2D !important;
-        }
-        
-        [data-baseweb="menu"] li {
-            color: #FFFFFF !important;
-            background-color: #2D2D2D !important;
-        }
-        
-        [data-baseweb="menu"] li:hover {
-            background-color: #3D3D3D !important;
-            color: #00D9FF !important;
-        }
-        
-        /* Selected option in dropdown */
-        .stSelectbox div[data-baseweb="select"] span {
-            color: #FFFFFF !important;
-        }
-        
-        /* Multiselect options */
-        .stMultiSelect div[data-baseweb="select"] > div {
-            background-color: #1E1E1E !important;
-            color: #FFFFFF !important;
-        }
-        
-        .stMultiSelect span {
-            color: #FFFFFF !important;
-        }
-        
-        /* Text input and text area */
-        .stTextInput input, .stTextArea textarea {
-            color: #FFFFFF !important;
-            background-color: #1E1E1E !important;
-        }
-        
-        /* Number input */
-        .stNumberInput input {
-            color: #FFFFFF !important;
-            background-color: #1E1E1E !important;
-        }
-        
-        /* Slider labels and values */
-        .stSlider label, .stSlider div {
-            color: #FFFFFF !important;
-        }
-        
-        /* Question text */
-        h3, h4 {
-            color: #FFFFFF !important;
-        }
-        
-        /* Make sure all paragraph text is readable */
-        p, span, div {
-            color: #E0E0E0 !important;
-        }
-        
-        /* Caption text */
-        .caption {
-            color: #B0B0B0 !important;
-        }
-    </style>
-    """, unsafe_allow_html=True)
+    from ui_utils import apply_legendary_styles
+    apply_legendary_styles()
     
     st.title("🎯 Smart Workout Planner")
     st.markdown("*World-class personalized training plans based on 15 foundational questions*")
@@ -609,33 +783,18 @@ def advanced_workout_planner_ui():
 
     # QUICK_DEMO_MODE
     if st.button("⚡ Quick Demo - Generate Workout Plan", key="quick_workout_demo"):
-        demo_responses = {
-            "primary_goal": "Build noticeable muscle mass",
-            "time_commitment": "3 days per week",
-            "session_length": "30-45 minutes",
-            "workout_location": "Commercial gym",
-            "injuries_conditions": ["None"],
-            "fitness_history": "Complete beginner - little to no exercise",
-            "daily_activity": 5,
-            "sleep_stress": "7-8 hours",
-            "stress_level": "Manageable stress",
-            "past_obstacles": ["Life got busy"],
-            "biometrics": {
-                "age": 22,
-                "height_cm": 175,
-                "weight_kg": 75,
-                "gender": "Male"
-            },
-            "training_split": "Full Body (all muscles each session) - RECOMMENDED for beginners",
-            "cardio_preference": "30-60 minutes",
-            "cardio_type": "LISS - Steady pace (walking, light jogging)",
-            "movement_confidence": {
-                "squat": 3,
-                "pushup": 3,
-                "row": 3,
-                "overhead": 3
-            }
-        }
+        demo_responses = {'primary_goal': 'Build noticeable muscle mass',
+         'biometrics': {'age': 22,
+                        'height_cm': 175,
+                        'weight_kg': 75,
+                        'gender': 'Male'},
+         'fitness_history': 'Complete beginner - little to no exercise',
+         'workout_schedule': {'time_commitment': '3 days per week',
+                              'session_length': '30-45 minutes'},
+         'workout_location': 'Commercial gym',
+         'injuries_conditions': ['None']}
+
+        st.session_state["quick_workout_responses"] = demo_responses
 
         with st.spinner("Generating demo workout plan..."):
             st.session_state["quick_workout_plan"] = PersonalizedWorkoutGenerator(
@@ -645,13 +804,44 @@ def advanced_workout_planner_ui():
 
     if st.session_state.get("quick_workout_plan") is not None:
         st.success("Demo Workout Plan - Fictional sample profile")
-        st.caption("Beginner | Muscle building | 3 days/week | Commercial gym")
 
         if st.button("Exit Demo Mode", key="exit_workout_demo"):
             st.session_state.pop("quick_workout_plan", None)
+            st.session_state.pop("quick_workout_responses", None)
             st.rerun()
 
-        display_workout_plan(st.session_state["quick_workout_plan"])
+        from planner_profile_editor import edit_planner_profile
+
+        responses = st.session_state.get("quick_workout_responses")
+
+        if responses is not None:
+            updated = edit_planner_profile(
+                (WorkoutRecommendationEngine().get_foundational_questions() + WorkoutRecommendationEngine().get_architectural_questions()),
+                responses,
+                "demo_workout_profile"
+            )
+
+            if updated is not None:
+                try:
+                    with st.spinner("Updating your plan..."):
+                        new_plan = PersonalizedWorkoutGenerator(
+                            updated
+                        ).generate_plan(previous_plan=st.session_state.get("quick_workout_plan"))
+
+                    st.session_state["quick_workout_responses"] = updated
+                    st.session_state["quick_workout_plan"] = new_plan
+                    st.success("Profile and plan updated successfully!")
+
+                except Exception:
+                    st.error("Unable to update plan. Check your answers.")
+        else:
+            st.info("Click Quick Demo again to load the editable profile.")
+
+        display_workout_plan(
+            st.session_state["quick_workout_plan"],
+            st.session_state.get("quick_workout_responses", {}),
+            "quick_workout_plan"
+        )
         return
 
     if "questionnaire_step" not in st.session_state:
@@ -678,7 +868,7 @@ def advanced_workout_planner_ui():
     with col2:
         st.caption(f"Progress: {int(progress * 100)}%")
     with col3:
-        if st.session_state.questionnaire_step <= 10:
+        if st.session_state.questionnaire_step < 4:
             st.caption("📝 Foundational Questions")
         else:
             st.caption("🏧 Plan Architecture")
@@ -776,7 +966,32 @@ def advanced_workout_planner_ui():
                 status_placeholder.empty()
         
         # Display the generated plan
-        display_workout_plan(st.session_state.workout_plan)
+
+        from planner_profile_editor import edit_planner_profile
+
+        updated = edit_planner_profile(
+            all_questions,
+            st.session_state.user_responses,
+            "workout_profile"
+        )
+
+        if updated is not None:
+            try:
+                new_plan = PersonalizedWorkoutGenerator(
+                    updated
+                ).generate_plan(previous_plan=st.session_state.get("workout_plan"))
+
+                st.session_state.user_responses = updated
+                st.session_state.workout_plan = new_plan
+                st.success("Workout plan updated successfully!")
+            except Exception:
+                st.error("Unable to update plan. Check your answers.")
+
+        display_workout_plan(
+            st.session_state.workout_plan,
+            st.session_state.user_responses,
+            "workout_plan"
+        )
         
         # Save plan
         if st.button("💾 Save Plan", key="save_workout_plan"):
@@ -880,6 +1095,34 @@ def generate_pdf_plan(plan: Dict) -> bytes:
     story.append(Paragraph(f"<b>Active Recovery:</b> {schedule['active_recovery']}", styles['Normal']))
     story.append(Spacer(1, 20))
     
+
+    # Personalized Daily Exercises
+    from xml.sax.saxutils import escape
+
+    story.append(
+        Paragraph("Personalized Daily Exercises", heading_style)
+    )
+
+    for day, session in schedule.get("daily_sessions", {}).items():
+
+        story.append(Paragraph(
+            escape(day + " - " + session["focus"]),
+            styles["Heading3"]
+        ))
+
+        story.append(Paragraph(
+            f"Session duration: {session['duration']} minutes",
+            styles["Normal"]
+        ))
+
+        for item in session["exercises"]:
+            story.append(Paragraph(
+                escape("- " + item["exercise"]),
+                styles["Normal"]
+            ))
+
+        story.append(Spacer(1, 12))
+
     # Exercise Library
     story.append(Paragraph("Exercise Library", heading_style))
     exercises = plan['exercise_library']
@@ -1045,7 +1288,115 @@ Stick to it for at least 4-6 weeks before making major changes.
     
     return doc_content
 
-def display_workout_plan(plan: Dict):
+
+def render_adaptive_workouts(plan, responses, plan_key):
+
+    schedule = plan["weekly_schedule"]
+
+    reason = schedule.get("review_reason")
+
+    if reason:
+        st.warning(reason)
+        st.info("Review your answers in Edit Profile Information.")
+        return False
+
+    st.success(
+        "Workout Location: " + schedule.get("location", "")
+    )
+
+    if responses and st.button(
+        "🔄 Generate a New Workout Plan",
+        key=plan_key + "_regenerate",
+        type="primary"
+    ):
+        with st.spinner("Creating a fresh workout routine..."):
+            st.session_state[plan_key] = (
+                PersonalizedWorkoutGenerator(responses)
+                .generate_plan(previous_plan=plan)
+            )
+
+        st.rerun()
+
+    sessions = schedule.get("daily_sessions", {})
+
+    if not sessions:
+        st.warning("No workout sessions generated.")
+        return False
+
+    st.subheader("📅 Your Weekly Workout Routine")
+
+    rows = []
+
+    for day, session in sessions.items():
+        rows.append({
+            "Day": day,
+            "Workout": session["focus"],
+            "Duration": f"{session['duration']} minutes",
+            "Exercises": ", ".join(
+                item["exercise"]
+                for item in session["exercises"]
+            )
+        })
+
+    st.dataframe(
+        rows,
+        use_container_width=True,
+        hide_index=True
+    )
+
+    day = st.selectbox(
+        "Select your workout day",
+        list(sessions),
+        key=plan_key + "_day"
+    )
+
+    session = sessions[day]
+
+    st.subheader(f"💪 {day}: {session['focus']}")
+
+    st.caption(
+        "Choose exercises appropriate to your ability "
+        "and the equipment actually available."
+    )
+
+    for i, item in enumerate(session["exercises"]):
+
+        col1, col2 = st.columns([3, 1])
+
+        with col1:
+            st.markdown(
+                f"**{i + 1}. {item['exercise']}**"
+            )
+
+            st.caption(
+                item["category"].replace("_", " ").title()
+            )
+
+        with col2:
+            if item.get("alternatives"):
+                if st.button(
+                    "🔄 Swap",
+                    key=f"{plan_key}_{day}_{i}_swap"
+                ):
+                    old = item["exercise"]
+
+                    item["exercise"] = item["alternatives"].pop(0)
+                    item["alternatives"].append(old)
+
+                    st.session_state[plan_key] = plan
+                    st.rerun()
+
+        st.divider()
+
+    return True
+
+
+def display_workout_plan(
+    plan: Dict, responses=None, plan_key="workout_plan"
+):
+    if not render_adaptive_workouts(plan, responses, plan_key):
+        return
+
     """Display the generated workout plan"""
     
     st.success("🎉 Your personalized workout plan is ready!")

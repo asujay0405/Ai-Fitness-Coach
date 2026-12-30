@@ -149,7 +149,7 @@ try:
     from mental_health_chatbot import mental_health_ui
 except Exception:
     def mental_health_ui():
-        st.header("🧠 Mental Health Support")
+        st.header("🧠 Mind & Wellness")
         mood = st.selectbox("How are you feeling?", ["Great", "Good", "Okay", "Not great", "Struggling"])
         stress = st.slider("Stress level", 1, 10, 5)
         if st.button("Save Check-in"):
@@ -193,7 +193,7 @@ def smart_workout_ui():
 # Import Health Integration Modules
 try:
     from health_data_integration import health_data_input_ui, legendary_health_analytics, HealthDataManager
-    from google_fit_integration import google_fit_integration_ui
+    pass
     HEALTH_INTEGRATION_AVAILABLE = True
     print("✅ Health integration modules loaded successfully")
 except ImportError as e:
@@ -1126,16 +1126,16 @@ class VoiceTrainer:
 
 
 
-def voice_trainer_ui():
+def voice_trainer_ui(studio_live_only=False):
     """Voice trainer interface with professional UI and exercise demonstration videos."""
     st.header("🏋️ Voice-Guided Exercise Trainer")
-    st.caption("Real-time form correction with AI voice feedback and visual demonstrations")
+    st.caption("Real-time movement tracking with AI voice feedback")
     
     # Information panel
     with st.container():
         st.info(
-            "**Form-First Training**: Repetitions are only counted when proper form is maintained. "
-            "Watch the demonstration video and follow along for injury-free workouts!"
+            "**Form-First Training**: Repetitions are counted after a complete tracked movement. "
+            "Use Avatar Academy to learn the movement before training."
         )
 
     # System requirements check
@@ -1212,14 +1212,9 @@ def voice_trainer_ui():
     config_col1, config_col2, config_col3 = st.columns(3)
     
     with config_col1:
-        exercise = st.selectbox(
-            "Select Exercise:",
-            ["Bicep Curl", "Push Up", "Squat", "Shoulder Press", "Pull Up"],
-            key="exercise_select",
-            index=["Bicep Curl", "Push Up", "Squat", "Shoulder Press", "Pull Up"].index(
-                st.session_state.workout_config["exercise"]
-            )
-        )
+        if "exercise_select" not in st.session_state:
+            st.session_state["exercise_select"] = list(['Bicep Curl', 'Push Up', 'Squat', 'Shoulder Press', 'Pull Up'])[['Bicep Curl', 'Push Up', 'Squat', 'Shoulder Press', 'Pull Up'].index(st.session_state.workout_config['exercise'])]
+        exercise = st.selectbox('Select Exercise:', ['Bicep Curl', 'Push Up', 'Squat', 'Shoulder Press', 'Pull Up'], key='exercise_select')
         st.session_state.workout_config["exercise"] = exercise
     
     with config_col2:
@@ -1240,13 +1235,54 @@ def voice_trainer_ui():
         )
         st.session_state.workout_config["total_sets"] = sets
     
-    # Action buttons
-    action_col1, action_col2, action_col3, action_col4 = st.columns(4)
-    
-    with action_col1:
-        if st.button("👁️ Preview Exercise", type="secondary", use_container_width=True):
-            st.session_state.workout_config["preview_mode"] = True
+
+    if studio_live_only:
+        training_source = "Live Camera"
+        st.session_state["training_source"] = "Live Camera"
+    else:
+        # AI_VIDEO_DEMO_MODE
+
+        def reset_training_source():
             st.session_state.workout_config["training_active"] = False
+            st.session_state.workout_config["preview_mode"] = False
+            st.session_state.workout_config["current_set"] = 1
+            st.session_state.rep_count = 0
+
+        st.subheader("Choose Training Mode")
+
+        if st.session_state.get("training_source") == "Demo Video":
+            st.session_state["training_source"] = "AI Avatar Demo"
+
+        training_source = st.radio(
+            "Training Mode",
+            ["AI Avatar Demo", "Live Camera"],
+            horizontal=True,
+            key="training_source",
+            on_change=reset_training_source
+        )
+
+        if training_source == "AI Avatar Demo":
+            if training_source == "AI Avatar Demo":
+                st.caption("Code-generated 3D trainer. Pose recognition may vary. Use Preview Exercise to watch without tracking.")
+            st.info(
+                "AI Demo Mode: Exercise footage will be analyzed "
+                "automatically using MediaPipe."
+            )
+
+            st.checkbox(
+                "Loop demo video",
+                value=False,
+                key="demo_loop"
+            )
+
+            st.caption(
+                "Demo repetitions are for demonstration only."
+            )
+
+    # Action buttons
+    st.session_state.workout_config["preview_mode"] = False
+    action_col2, action_col3, action_col4 = st.columns(3)
+    
     
     with action_col2:
         if st.button("🚀 Start Training", type="primary", use_container_width=True):
@@ -1258,13 +1294,13 @@ def voice_trainer_ui():
             st.session_state.workout_config["training_active"] = True
             st.session_state.workout_config["preview_mode"] = False
             if ELEVENLABS_AVAILABLE:
-                trainer.speak(f"Starting {exercise} workout. {sets} sets of {reps} reps. Remember, only perfect form counts!")
+                trainer.speak(f"Starting {exercise} workout. {sets} sets of {reps} reps. Keep the required joints visible and move with control.")
                 st.success("Training session initiated with voice guidance")
             else:
                 st.success("Training session initiated with visual feedback")
             
-            # Track workout start
-            if ANALYTICS_AVAILABLE:
+            # Track real workout starts only
+            if ANALYTICS_AVAILABLE and training_source == "Live Camera":
                 user_id = st.session_state.user['user_id'] if AUTH_AVAILABLE and st.session_state.get('authenticated') else "guest"
                 analytics.track_workout_started(user_id, exercise, reps, sets)
     
@@ -1283,352 +1319,34 @@ def voice_trainer_ui():
             st.session_state.workout_config["preview_mode"] = False
             st.success("Workout reset")
     
-    # Display workout progress
-    st.divider()
-    progress_col1, progress_col2, progress_col3 = st.columns(3)
+    if not st.session_state.workout_config["training_active"]:
+        # Display workout progress
+        st.divider()
+        progress_col1, progress_col2, progress_col3 = st.columns(3)
     
-    with progress_col1:
-        st.metric("Current Set", f"{st.session_state.workout_config['current_set']} / {sets}")
+        with progress_col1:
+            st.metric("Current Set", f"{st.session_state.workout_config['current_set']} / {sets}")
     
-    with progress_col2:
-        current_reps = st.session_state.get("rep_count", 0)
-        st.metric("Reps This Set", f"{current_reps} / {reps}")
+        with progress_col2:
+            current_reps = st.session_state.get("rep_count", 0)
+            st.metric("Reps This Set", f"{current_reps} / {reps}")
     
-    with progress_col3:
-        total_reps = (st.session_state.workout_config["current_set"] - 1) * reps + current_reps
-        target_total = sets * reps
-        st.metric("Total Reps", f"{total_reps} / {target_total}")
+        with progress_col3:
+            total_reps = (st.session_state.workout_config["current_set"] - 1) * reps + current_reps
+            target_total = sets * reps
+            st.metric("Total Reps", f"{total_reps} / {target_total}")
     
     # Video Preview Mode
-    if st.session_state.workout_config["preview_mode"]:
-        st.subheader("📺 Exercise Demonstration Preview")
-        
-        # Get video path
-        exercise_key = exercise.lower().replace(" ", "_")
-        video_path = f"exercise_demos/{exercise_key}_demo.mp4"
-        
-        if os.path.exists(video_path):
-            st.video(video_path, loop=True, autoplay=True)
-            st.success(f"Watching: {exercise} demonstration")
-            st.info("Study the form carefully, then click 'Start Training' when ready!")
-        else:
-            st.warning(f"Demo video not found: `{video_path}`")
-            st.info(f"Please add `{exercise_key}_demo.mp4` to the `exercise_demos/` folder.")
-            st.markdown("**Form Tips:**")
-            
-            # Fallback instructions
-            if exercise == "Bicep Curl":
-                st.write("• Keep elbows at your sides")
-                st.write("• Curl weight up, squeeze at top")
-                st.write("• Lower with control")
-            elif exercise == "Push Up":
-                st.write("• Keep body straight like a plank")
-                st.write("• Lower chest to floor, push back up")
-                st.write("• Don't let hips sag or pike up")
-            elif exercise == "Squat":
-                st.write("• Feet shoulder-width apart")
-                st.write("• Sit back like sitting in a chair")
-                st.write("• Keep knees behind toes")
-            elif exercise == "Shoulder Press":
-                st.write("• Press weight straight overhead")
-                st.write("• Keep core tight")
-                st.write("• Don't arch your back")
-            elif exercise == "Pull Up":
-                st.write("• Dead hang start position")
-                st.write("• Pull chin over bar")
-                st.write("• Controlled descent")
     
 
     # LIVE_CAMERA_UPGRADE
     if st.session_state.workout_config["training_active"]:
-        import time
+        from smooth_tracking import render_smooth_training
 
-        st.subheader("🎯 Live Training Session")
-
-        camera_mode = "Live Camera (Mac/Local)"
-
-        defaults = {
-            "rep_count": 0,
-            "last_feedback_time": 0,
-            "form_correction_count": 0,
-            "frame_history": [],
-            "last_angle": 0,
-            "current_analysis": None,
-            "total_frames_analyzed": 0
-        }
-
-        for key, value in defaults.items():
-            if key not in st.session_state:
-                st.session_state[key] = value
-
-        if camera_mode == "Live Camera (Mac/Local)":
-            st.info(
-                "Live camera mode: Your movements will be "
-                "captured and analyzed automatically."
-            )
-        else:
-            st.info(
-                "Cloud mode: Click Take Photo to analyze your form."
-            )
-
-        cam_col, result_col = st.columns([1, 1])
-
-        camera_image = None
-
-        with cam_col:
-            st.markdown("### 📷 Camera Feed")
-
-            if camera_mode == "Cloud Camera (Manual)":
-                camera_image = st.camera_input(
-                    "Capture your exercise form",
-                    key=f"camera_{st.session_state.total_frames_analyzed}"
-                )
-            else:
-                live_placeholder = st.empty()
-
-        with result_col:
-            st.markdown("### 📊 Analysis Results")
-            result_placeholder = st.empty()
-            metrics_placeholder = st.empty()
-
-        def process_workout_frame(frame):
-            if frame is not None:
-                # Resize for performance
-                frame = cv2.resize(frame, (640, 480))
-
-                # Process with MediaPipe
-                rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
-
-                if trainer.pose is not None:
-                    results = trainer.pose.process(rgb_frame)
-
-                    if results.pose_landmarks:
-                        # Draw landmarks on frame
-                        trainer.mp_drawing.draw_landmarks(
-                            frame, results.pose_landmarks, trainer.mp_pose.POSE_CONNECTIONS
-                        )
-
-                        # Analyze form
-                        analysis = trainer.analyze_form_and_count_reps(
-                            results.pose_landmarks.landmark,
-                            exercise.lower().replace(" ", "_"),
-                            None,
-                            st.session_state.rep_count,
-                            st.session_state.frame_history
-                        )
-
-                        st.session_state.current_analysis = analysis
-                        st.session_state.total_frames_analyzed += 1
-
-                        # Update rep count
-                        if analysis["reps"] > st.session_state.rep_count:
-                            st.session_state.rep_count = analysis["reps"]
-                            if ELEVENLABS_AVAILABLE:
-                                trainer.speak(f"Rep {st.session_state.rep_count} complete!")
-
-                        # Draw form status on frame
-                        score = analysis["score"]
-                        form_correct = analysis["form_correct"]
-                        form_color = (0, 255, 0) if form_correct else (0, 0, 255)
-
-                        # Form status bar
-                        cv2.rectangle(frame, (10, 10), (630, 50), (0, 0, 0), -1)
-                        form_text = "✓ CORRECT FORM" if form_correct else "✗ ADJUST FORM"
-                        cv2.putText(frame, form_text, (15, 40), cv2.FONT_HERSHEY_SIMPLEX, 1, form_color, 2)
-
-                        # Progress bar
-                        bar_width = int(300 * (score / 100))
-                        cv2.rectangle(frame, (10, 60), (310, 80), (50, 50, 50), -1)
-                        cv2.rectangle(frame, (10, 60), (10 + bar_width, 80), form_color, -1)
-                        cv2.putText(frame, f"Form: {score}%", (320, 75), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)
-
-                        # Rep counter
-                        cv2.putText(frame, f"REPS: {st.session_state.rep_count}/{reps}", (10, 120), 
-                                   cv2.FONT_HERSHEY_SIMPLEX, 1.2, (255, 255, 255), 3)
-                        cv2.putText(frame, f"SET: {st.session_state.workout_config['current_set']}/{sets}", (10, 160),
-                                   cv2.FONT_HERSHEY_SIMPLEX, 0.8, (255, 255, 255), 2)
-
-                        # Feedback text
-                        cv2.putText(frame, analysis["feedback"][:50], (10, 200),
-                                   cv2.FONT_HERSHEY_SIMPLEX, 0.6, form_color, 2)
-
-                        # Display analyzed frame
-                        with result_placeholder.container():
-                            st.image(frame, channels="BGR", caption="Analyzed Frame", use_column_width=True)
-
-                        # Display metrics
-                        with metrics_placeholder.container():
-                            m1, m2, m3 = st.columns(3)
-                            with m1:
-                                st.metric("Reps", f"{st.session_state.rep_count}/{reps}")
-                            with m2:
-                                st.metric("Set", f"{st.session_state.workout_config['current_set']}/{sets}")
-                            with m3:
-                                st.metric("Form Score", f"{score}%")
-
-                            if form_correct:
-                                st.success(f"✓ {analysis['feedback']}")
-                            else:
-                                st.warning(f"⚠️ {analysis['feedback']}")
-
-                        # Check if set is complete
-                        if st.session_state.rep_count >= reps:
-                            if st.session_state.workout_config["current_set"] < sets:
-                                st.session_state.workout_config["current_set"] += 1
-                                st.session_state.rep_count = 0
-                                st.success(f"🎉 Set {st.session_state.workout_config['current_set'] - 1} complete! Rest and continue.")
-                                if ELEVENLABS_AVAILABLE:
-                                    trainer.speak(f"Set complete! Rest for 30 seconds.")
-                            else:
-                                st.session_state.workout_config["training_active"] = False
-                                st.balloons()
-                                st.success(f"🎉 WORKOUT COMPLETE! You crushed {sets} sets of {reps} reps!")
-                                if ELEVENLABS_AVAILABLE:
-                                    trainer.speak(f"Workout complete! Amazing job!")
-                    else:
-                        with result_placeholder.container():
-                            st.image(frame, channels="BGR", caption="No pose detected - adjust position", use_column_width=True)
-                        metrics_placeholder.warning("No pose detected. Move into camera view.")
-                else:
-                    st.error("MediaPipe pose detection not available.")
-
-
-
-        # Control buttons
-        st.markdown("---")
-        btn_col1, btn_col2, btn_col3 = st.columns(3)
-        
-        with btn_col1:
-            if st.button("🔄 Reset Reps", use_container_width=True):
-                st.session_state.rep_count = 0
-                st.rerun()
-        
-        with btn_col2:
-            if st.button("⏭️ Next Set", use_container_width=True):
-                if st.session_state.workout_config["current_set"] < sets:
-                    st.session_state.workout_config["current_set"] += 1
-                    st.session_state.rep_count = 0
-                    st.rerun()
-        
-        with btn_col3:
-            if st.button("🛑 End Workout", type="primary", use_container_width=True):
-                st.session_state["live_camera_running"] = False
-                st.session_state.workout_config["training_active"] = False
-                st.success("Workout ended. Great effort!")
-                st.rerun()
-        
-        # Progress summary
-        st.markdown("---")
-        st.markdown("### 📈 Session Progress")
-        progress = (st.session_state.workout_config["current_set"] - 1) * reps + st.session_state.rep_count
-        total = sets * reps
-        st.progress(min(progress / total, 1.0))
-        st.caption(f"Completed: {progress}/{total} total reps | Frames analyzed: {st.session_state.total_frames_analyzed}")
-
-
-        if camera_mode == "Cloud Camera (Manual)":
-            if camera_image is not None:
-                file_bytes = np.asarray(
-                    bytearray(camera_image.read()),
-                    dtype=np.uint8
-                )
-
-                frame = cv2.imdecode(
-                    file_bytes, cv2.IMREAD_COLOR
-                )
-
-                process_workout_frame(frame)
-
-        else:
-            start_col, stop_col = st.columns(2)
-
-            with start_col:
-                start_live = st.button(
-                    "▶ Start Live Camera",
-                    key="start_live_workout_camera",
-                    type="primary",
-                    use_container_width=True
-                )
-
-            with stop_col:
-                stop_live = st.button(
-                    "⏹ Stop Live Camera",
-                    key="stop_live_workout_camera",
-                    use_container_width=True
-                )
-
-            if stop_live:
-                st.session_state["live_camera_running"] = False
-                st.rerun()
-
-            if start_live:
-                st.session_state["live_camera_running"] = True
-
-            if st.session_state.get("live_camera_running", False):
-
-                if trainer.pose is None:
-                    st.error("MediaPipe pose detection is unavailable.")
-                    st.session_state["live_camera_running"] = False
-
-                else:
-                    countdown = st.empty()
-
-                    cap = cv2.VideoCapture(0)
-
-                    try:
-                        if not cap.isOpened():
-                            st.error(
-                                "Camera not accessible. Check Mac "
-                                "camera permissions and close other "
-                                "applications using the camera."
-                            )
-                            st.session_state["live_camera_running"] = False
-
-                        else:
-                            cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
-                            cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
-
-                            if start_live:
-                                for seconds in range(5, 0, -1):
-                                    countdown.info(
-                                        f"Get into position! Starting in {seconds}..."
-                                    )
-                                    time.sleep(1)
-
-                            countdown.success("🔴 LIVE - Start exercising!")
-
-                            while (
-                                st.session_state.get(
-                                    "live_camera_running", False
-                                )
-                                and st.session_state.workout_config[
-                                    "training_active"
-                                ]
-                            ):
-                                ret, frame = cap.read()
-
-                                if not ret:
-                                    st.error("Unable to read camera frame.")
-                                    st.session_state["live_camera_running"] = False
-                                    break
-
-                                live_placeholder.image(
-                                    frame,
-                                    channels="BGR",
-                                    use_column_width=True
-                                )
-
-                                process_workout_frame(frame)
-
-                                time.sleep(0.05)
-
-                            if not st.session_state.workout_config[
-                                "training_active"
-                            ]:
-                                st.session_state["live_camera_running"] = False
-
-                    finally:
-                        cap.release()
+        render_smooth_training(
+            trainer, exercise, reps, sets,
+            ELEVENLABS_AVAILABLE
+        )
 
 
 
@@ -1678,12 +1396,12 @@ def main():
                 user_data = {}
     
     # Theme Toggle
-    if "theme" not in st.session_state:
-        st.session_state.theme = "Dark"
+    if st.session_state.get("theme") not in ("Sky Blue", "Mint Green", "Lavender"):
+        st.session_state.theme = "Sky Blue"
     
     with st.sidebar:
         st.header("⚙️ Settings")
-        st.radio("Theme Mode", ["Light", "Dark"], key="theme")
+        st.radio("Color Palette", ["Sky Blue", "Mint Green", "Lavender"], key="theme")
         st.divider()
 
     # Apply Legendary Styles (re-apply to catch theme change)
@@ -1697,7 +1415,7 @@ def main():
         col1, col2 = st.columns([3, 1])
         with col1:
             render_legendary_header()
-            st.markdown(f'<p class="sub-header" style="margin-top: -2rem;">Welcome back, {st.session_state.user["name"]}! Ready to crush your fitness goals?</p>', unsafe_allow_html=True)
+            st.markdown(f'<p class="sub-header" style="margin-top: 12px;">Welcome back, {st.session_state.user["name"]}! Ready to level up today?</p>', unsafe_allow_html=True)
         with col2:
             st.markdown("<br><br>", unsafe_allow_html=True)
             if st.button("🚪 Logout", type="secondary"):
@@ -1723,9 +1441,7 @@ def main():
         db_connected = False
     
     # System Status Dashboard
-    st.markdown("### 🖥️ SYSTEM STATUS")
-    
-    with card_container():
+    with st.expander("⚙️ System Status", expanded=False):
         col1, col2, col3, col4 = st.columns(4)
         
         with col1:
@@ -1765,13 +1481,7 @@ def main():
     st.divider()
 
     # Persistent main navigation
-    sections = [
-        "Voice Trainer",
-        "Diet Planner",
-        "Mental Health",
-        "Workout Planner",
-        "AI Assistant",
-    ]
+    sections = ['Voice Trainer', 'Diet Planner', 'Mind & Wellness', 'Workout Planner']
 
     if AUTH_AVAILABLE and st.session_state.authenticated:
         sections.append("🏥 Health Data")
@@ -1779,25 +1489,36 @@ def main():
     if st.session_state.get("active_section") not in sections:
         st.session_state["active_section"] = sections[0]
 
+    st.markdown('<div class="ff-nav-anchor"></div>', unsafe_allow_html=True)
     selected_section = st.radio(
         "Navigation",
         sections,
         horizontal=True,
+        format_func=lambda tab: {
+            "Voice Trainer": "⚡ Training Studio",
+            "Diet Planner": "🥑 Diet Planner",
+            "Mind & Wellness": "🧸 Mind & Wellness",
+            "Workout Planner": "💪 Workout Planner",
+            "AI Assistant": "🤖 AI Assistant",
+            "🏥 Health Data": "⌚ Health Data"
+        }.get(tab, tab),
         key="active_section",
         label_visibility="collapsed"
     )
 
     if selected_section == "Voice Trainer":
         with card_container():
-            voice_trainer_ui()
+            # FOREVER_FIT_TRAINING_STUDIO_INSTALLED
+            from training_studio import training_studio_ui
+            training_studio_ui(voice_trainer_ui)
 
     if selected_section == "Diet Planner":
         with card_container():
             diet_planner_main()
 
-    if selected_section == "Mental Health":
+    if selected_section == "Mind & Wellness":
         with card_container():
-            st.header("Mental Health Support")
+            st.header("Mind & Wellness")
             st.caption("Professional mental wellness guidance")
             mental_health_ui()
 
@@ -1805,24 +1526,19 @@ def main():
         with card_container():
             smart_workout_ui()
 
-    if selected_section == "AI Assistant":
-        with card_container():
-            st.header("AI Assistant")
-            st.caption("Intelligent fitness guidance and support")
-            chat_ui()
     
     if AUTH_AVAILABLE and st.session_state.authenticated:
         if selected_section == "🏥 Health Data":
             with card_container():
-                st.header("🏥 Health Data Integration")
-                st.caption("Sync and analyze your fitness data from wearables")
+                st.header("🏥 Health Progress Dashboard")
+                st.caption("Track your health, daily activity and fitness progress.")
                 
                 if HEALTH_INTEGRATION_AVAILABLE:
                     # Initialize specialized health manager
                     health_manager = HealthDataManager()
                     user_id = st.session_state.user['user_id']
                     
-                    health_tab1, health_tab2, health_tab3 = st.tabs(["📊 Data Input", "🏆 Analytics", "🔗 Google Fit"])
+                    health_tab1, health_tab2 = st.tabs(["📊 Data Input", "🏆 Analytics"])
                 
                     with health_tab1:
                         health_data_input_ui(user_id, health_manager)
@@ -1830,173 +1546,9 @@ def main():
                     with health_tab2:
                         legendary_health_analytics(user_id, health_manager)
                     
-                    with health_tab3:
-                        google_fit_integration_ui(user_id)
                 else:
                     st.error("Health integration modules not available. Please check dependencies.")
 
-
-    # Sidebar navigation
-    st.sidebar.title("Exercise Options")
-
-    if MEDIAPIPE_AVAILABLE and EXERCISE_AVAILABLE:
-        options = st.sidebar.selectbox(
-            "Select Mode:",
-            (
-                "🎤 Voice Trainer",
-                "📹 Video Analysis",
-                "📷 WebCam Exercise",
-                "🤖 Auto Classify",
-            ),
-        )
-    else:
-        st.sidebar.info("MediaPipe required for exercise features")
-        options = "🎤 Voice Trainer"
-
-    if options == "📹 Video Analysis" and MEDIAPIPE_AVAILABLE and EXERCISE_AVAILABLE:
-        st.markdown("---")
-        st.write("## 📹 Upload Video for Exercise Analysis")
-        st.write("Upload your exercise video and get detailed form analysis")
-
-        st.sidebar.markdown("---")
-        exercise_options = st.sidebar.selectbox(
-            "Select Exercise", ("Bicept Curl", "Push Up", "Squat", "Shoulder Press")
-        )
-        st.sidebar.markdown("---")
-        video_file_buffer = st.sidebar.file_uploader(
-            "Upload a video", type=["mp4", "mov", "avi", "asf", "m4v"]
-        )
-
-        if video_file_buffer:
-            tfflie = tempfile.NamedTemporaryFile(delete=False)
-            tfflie.write(video_file_buffer.read())
-            cap = cv2.VideoCapture(tfflie.name)
-            st.markdown("---")
-            st.sidebar.text("Input Video")
-            st.sidebar.video(tfflie.name)
-            st.markdown("## Input Video")
-            st.video(tfflie.name)
-            st.markdown("---")
-
-            st.markdown("## Output Video Analysis")
-            if exercise_options == "Bicept Curl":
-                exer = exercise.Exercise()
-                counter, stage_right, stage_left = 0, None, None
-                exer.bicept_curl(
-                    cap,
-                    is_video=True,
-                    counter=counter,
-                    stage_right=stage_right,
-                    stage_left=stage_left,
-                )
-
-            elif exercise_options == "Push Up":
-                st.write(
-                    "The exercise needs to be filmed showing your left side or facing frontally"
-                )
-                exer = exercise.Exercise()
-                counter, stage = 0, None
-                exer.push_up(cap, is_video=True, counter=counter, stage=stage)
-
-            elif exercise_options == "Squat":
-                exer = exercise.Exercise()
-                counter, stage = 0, None
-                exer.squat(cap, is_video=True, counter=counter, stage=stage)
-
-            elif exercise_options == "Shoulder Press":
-                exer = exercise.Exercise()
-                counter, stage = 0, None
-                exer.shoulder_press(cap, is_video=True, counter=counter, stage=stage)
-
-    elif options == "🤖 Auto Classify" and MEDIAPIPE_AVAILABLE and EXERCISE_AVAILABLE:
-        st.markdown("---")
-        st.write("## 🤖 Automatic Exercise Classification and Counting")
-        st.write("AI will automatically detect and classify your exercise type")
-        st.markdown("---")
-        st.write(
-            "Please ensure you are clearly visible and facing the camera directly. This will help the AI accurately track your movements."
-        )
-
-        auto_classify_button = st.button("Start Auto Classification")
-
-        if auto_classify_button:
-            time.sleep(2)
-            try:
-                exer = exercise.Exercise()
-                exer.auto_classify_and_count()
-            except Exception as e:
-                st.error(f"Error accessing webcam: {str(e)}")
-                st.info("Please make sure your webcam is connected and accessible.")
-
-    elif options == "📷 WebCam Exercise" and MEDIAPIPE_AVAILABLE and EXERCISE_AVAILABLE:
-        st.markdown("---")
-        st.write("## 📷 WebCam Exercise Tracking")
-        st.sidebar.markdown("---")
-
-        exercise_general = st.sidebar.selectbox(
-            "Select Exercise", ("Bicept Curl", "Push Up", "Squat", "Shoulder Press")
-        )
-
-        st.markdown("## WebCam Feed")
-        st.write(
-            "Please ensure you are clearly visible and facing the camera directly. This will help the AI accurately track your movements."
-        )
-        st.markdown("---")
-        st.write(
-            "Click button to start training. Say 'Hey Max' during exercise for assistance."
-        )
-        start_button = st.button("Start Exercise")
-
-        if start_button:
-            if exercise_coach:
-                exercise_coach.start_exercise(
-                    exercise_general.lower().replace(" ", "_")
-                )
-            time.sleep(2)
-            try:
-                ready = True
-                if exercise_general == "Bicept Curl":
-                    while ready:
-                        cap = cv2.VideoCapture(0)
-                        exer = exercise.Exercise()
-                        counter, stage_right, stage_left = 0, None, None
-                        exer.bicept_curl(
-                            cap,
-                            counter=counter,
-                            stage_right=stage_right,
-                            stage_left=stage_left,
-                        )
-                        break
-
-                elif exercise_general == "Push Up":
-                    st.write(
-                        "The exercise needs to be filmed showing your left side or facing frontally"
-                    )
-                    while ready:
-                        cap = cv2.VideoCapture(0)
-                        exer = exercise.Exercise()
-                        counter, stage = 0, None
-                        exer.push_up(cap, counter=counter, stage=stage)
-                        break
-
-                elif exercise_general == "Squat":
-                    while ready:
-                        cap = cv2.VideoCapture(0)
-                        exer = exercise.Exercise()
-                        counter, stage = 0, None
-                        exer.squat(cap, counter=counter, stage=stage)
-                        break
-
-                elif exercise_general == "Shoulder Press":
-                    while ready:
-                        cap = cv2.VideoCapture(0)
-                        exer = exercise.Exercise()
-                        counter, stage = 0, None
-                        exer.shoulder_press(cap, counter=counter, stage=stage)
-                        break
-            except Exception as e:
-                st.error(f"Error accessing webcam: {str(e)}")
-                st.info("Please make sure your webcam is connected and accessible.")
 
     # Sidebar system information
     st.sidebar.divider()
@@ -2015,7 +1567,7 @@ def main():
 
     st.sidebar.divider()
     st.sidebar.info(
-        "**Recommendation**: Use Voice Trainer for form correction, Smart Planner for workouts, and Nutrition AI for comprehensive meal planning"
+        "**Recommendation**: Use Training Studio for exercise demonstrations, live coaching and video review."
     )
 
 

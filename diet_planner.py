@@ -9,228 +9,177 @@ import random
 import math
 
 class DietRecommendationEngine:
-    """Advanced diet recommendation system based on 15 essential questions"""
+    """Advanced diet recommendation system based on 6 essential questions"""
     
     def __init__(self):
         self.questions = self._get_essential_questions()
         
-    def _get_essential_questions(self) -> List[Dict]:
-        """The 15 essential questions for legendary nutrition planning"""
-        return [
-            # Section 1: Foundation & Core Objectives
-            {
-                "id": "primary_outcome",
-                "section": "Foundation & Core Objectives",
-                "question": "Beyond a number on the scale, what is the single most important health or performance goal you want to achieve with your nutrition in the next 3 months?",
-                "type": "selectbox",
-                "options": [
-                    "I want to have stable energy all day",
-                    "I want to reduce bloating and digestive issues", 
-                    "I need to fuel my workouts to build muscle",
-                    "I need to manage my blood sugar",
-                    "I want to improve my athletic performance",
-                    "I want to lose body fat while maintaining muscle",
-                    "I want to improve my overall health markers",
-                    "I want to have better mental clarity and focus"
-                ],
-                "why": "This defines our target. Fueling for athletic performance is vastly different from eating to improve digestive health."
-            },
-            {
-                "id": "quantitative_baseline",
-                "section": "Foundation & Core Objectives", 
-                "question": "Please provide your current physical measurements",
-                "type": "form",
-                "fields": {
-                    "height_cm": {"type": "number", "min": 140, "max": 220, "label": "Height (cm)"},
-                    "weight_kg": {"type": "number", "min": 40, "max": 200, "label": "Weight (kg)"},
-                    "age": {"type": "number", "min": 16, "max": 80, "label": "Age"},
-                    "biological_sex": {"type": "selectbox", "options": ["Male", "Female"], "label": "Biological Sex"},
-                    "body_fat_percentage": {"type": "number", "min": 5, "max": 50, "label": "Body Fat % (if known, optional)"}
-                },
-                "why": "These are non-negotiable data points for calculating your baseline metabolic rate."
-            },
-            {
-                "id": "medical_conditions",
-                "section": "Foundation & Core Objectives",
-                "question": "Do you have any diagnosed medical conditions, food allergies, intolerances, or are you taking medications?",
-                "type": "multiselect",
-                "options": [
-                    "None",
-                    "Diabetes (Type 1 or 2)",
-                    "PCOS",
-                    "IBS or digestive issues", 
-                    "Thyroid issues",
-                    "High cholesterol",
-                    "Lactose intolerance",
-                    "Gluten sensitivity/Celiac",
-                    "Food allergies (nuts, shellfish, etc.)",
-                    "Currently pregnant",
-                    "Currently breastfeeding",
-                    "Taking medications regularly",
-                    "Taking supplements regularly"
-                ],
-                "why": "Most critical question for safety. Medical conditions require specific nutritional protocols."
-            },
-            
-            # Section 2: Current Nutritional Landscape
-            {
-                "id": "typical_day_eating",
-                "section": "Current Nutritional Landscape",
-                "question": "Describe a completely typical day of eating and drinking from wake up to bedtime",
-                "type": "text_area",
-                "placeholder": "Example: 7am - Coffee with milk, 9am - Oatmeal with banana, 12pm - Sandwich and chips, 3pm - Snack, 7pm - Dinner, etc.",
-                "why": "Provides honest snapshot of current habits, portion sizes, and meal timing."
-            },
-            {
-                "id": "hunger_energy_patterns",
-                "section": "Current Nutritional Landscape",
-                "question": "When do you feel most hungry, when are your energy levels highest/lowest, and what do you crave?",
-                "type": "form",
-                "fields": {
-                    "most_hungry_time": {"type": "selectbox", "options": ["Morning", "Mid-morning", "Lunch time", "Afternoon", "Evening", "Late night"], "label": "Most hungry time"},
-                    "highest_energy": {"type": "selectbox", "options": ["Early morning", "Mid-morning", "Afternoon", "Evening", "Varies"], "label": "Highest energy time"},
-                    "energy_crash_time": {"type": "selectbox", "options": ["No crashes", "Mid-morning", "After lunch", "Afternoon", "Evening"], "label": "Energy crash time"},
-                    "common_cravings": {"type": "multiselect", "options": ["Sweet foods", "Salty snacks", "Carbs/bread", "Chocolate", "Caffeine", "None specific"], "label": "Common cravings"}
-                },
-                "why": "Helps architect meal timing and macronutrient balance to prevent crashes and manage cravings."
-            },
-            {
-                "id": "hydration_status",
-                "section": "Current Nutritional Landscape",
-                "question": "How much water do you drink daily and what other beverages do you consume?",
-                "type": "form",
-                "fields": {
-                    "water_glasses": {"type": "slider", "min": 0, "max": 15, "label": "Glasses of water per day"},
-                    "coffee_cups": {"type": "slider", "min": 0, "max": 10, "label": "Cups of coffee per day"},
-                    "tea_cups": {"type": "slider", "min": 0, "max": 10, "label": "Cups of tea per day"},
-                    "alcohol_weekly": {"type": "slider", "min": 0, "max": 20, "label": "Alcoholic drinks per week"},
-                    "soda_daily": {"type": "slider", "min": 0, "max": 5, "label": "Sodas/juices per day"}
-                },
-                "why": "Dehydration is often mistaken for hunger and impacts energy dramatically."
-            },
-            
-            # Section 3: Lifestyle & Practical Realities
-            {
-                "id": "cooking_reality",
-                "section": "Lifestyle & Practical Realities",
-                "question": "What is your cooking skill level and how much time can you dedicate to food preparation?",
-                "type": "form",
-                "fields": {
-                    "cooking_skill": {"type": "slider", "min": 1, "max": 10, "label": "Cooking skill (1=beginner, 10=expert)"},
-                    "cooking_enjoyment": {"type": "slider", "min": 1, "max": 10, "label": "Cooking enjoyment (1=hate it, 10=love it)"},
-                    "prep_time_daily": {"type": "selectbox", "options": ["Less than 15 minutes", "15-30 minutes", "30-60 minutes", "1-2 hours", "2+ hours"], "label": "Daily food prep time available"}
-                },
-                "why": "Plan must be practical. Complex recipes are useless for someone who hates cooking."
-            },
-            {
-                "id": "social_cultural_context",
-                "section": "Lifestyle & Practical Realities",
-                "question": "Describe your social eating patterns and cultural considerations",
-                "type": "form",
-                "fields": {
-                    "eating_situation": {"type": "selectbox", "options": ["Mostly alone", "With family/partner", "Mix of both"], "label": "Typical eating situation"},
-                    "restaurant_frequency": {"type": "selectbox", "options": ["Rarely", "1-2 times per week", "3-4 times per week", "5+ times per week"], "label": "Restaurant/takeout frequency"},
-                    "social_events": {"type": "selectbox", "options": ["Rarely", "Weekly", "Multiple times per week"], "label": "Social events with food"},
-                    "cultural_dietary": {"type": "multiselect", "options": ["None", "Vegetarian", "Vegan", "Halal", "Kosher", "Mediterranean", "Asian cuisine preference", "Other"], "label": "Cultural/religious dietary practices"}
-                },
-                "why": "Food is deeply social and cultural. Plan must navigate family dinners and personal traditions."
-            },
-            {
-                "id": "financial_framework",
-                "section": "Lifestyle & Practical Realities",
-                "question": "What is your grocery budget and shopping preferences?",
-                "type": "form",
-                "fields": {
-                    "weekly_budget": {"type": "selectbox", "options": ["Under $50", "$50-100", "$100-150", "$150-200", "$200+"], "label": "Weekly grocery budget"},
-                    "shopping_preference": {"type": "multiselect", "options": ["Standard supermarket", "Local farmers market", "Organic/specialty stores", "Online grocery delivery", "Bulk stores"], "label": "Shopping preferences"}
-                },
-                "why": "Plan must be financially sustainable using available resources."
-            },
-            {
-                "id": "activity_performance",
-                "section": "Lifestyle & Practical Realities",
-                "question": "Describe your physical activity and lifestyle",
-                "type": "form",
-                "fields": {
-                    "workout_frequency": {"type": "selectbox", "options": ["No regular exercise", "1-2 times per week", "3-4 times per week", "5-6 times per week", "Daily"], "label": "Workout frequency"},
-                    "workout_type": {"type": "multiselect", "options": ["Cardio", "Weight training", "Yoga/Pilates", "Sports", "Walking/hiking", "High intensity training"], "label": "Types of exercise"},
-                    "workout_duration": {"type": "selectbox", "options": ["Less than 30 min", "30-60 min", "60-90 min", "90+ min"], "label": "Typical workout duration"},
-                    "daily_activity": {"type": "selectbox", "options": ["Desk job, mostly sedentary", "Some walking/standing", "Moderately active job", "Very active job"], "label": "Daily activity level"}
-                },
-                "why": "Links nutrition to fitness plan. Need to calculate energy expenditure for proper fueling."
-            },
-            
-            # Section 4: Psychology of Eating
-            {
-                "id": "food_relationship",
-                "section": "Psychology of Eating",
-                "question": "How would you describe your personal relationship with food?",
-                "type": "selectbox",
-                "options": [
-                    "Food is primarily fuel for my body",
-                    "Food is a source of comfort and pleasure",
-                    "Food is a reward system for me",
-                    "Food causes me anxiety and stress",
-                    "Food is social connection and culture",
-                    "Food is both fuel and enjoyment in balance",
-                    "I have a complicated relationship with food"
-                ],
-                "why": "Uncovers emotional drivers. Plan must foster positive, nourishing relationship with food."
-            },
-            {
-                "id": "diet_history",
-                "section": "Psychology of Eating",
-                "question": "What previous diets or nutritional approaches have you tried and what happened?",
-                "type": "text_area",
-                "placeholder": "Describe what you tried, what you liked/disliked, and why you stopped following them",
-                "why": "Learn from the past to avoid repeating mistakes and find sustainable approaches."
-            },
-            
-            # Section 5: Preferences & Fine-Tuning
-            {
-                "id": "food_preferences",
-                "section": "Preferences & Fine-Tuning",
-                "question": "What healthy foods do you love and what do you absolutely dislike?",
-                "type": "form",
-                "fields": {
-                    "favorite_proteins": {"type": "multiselect", "options": ["Chicken", "Fish", "Eggs", "Greek yogurt", "Beans/legumes", "Tofu", "Lean beef", "Turkey"], "label": "Favorite protein sources"},
-                    "favorite_carbs": {"type": "multiselect", "options": ["Rice", "Oats", "Quinoa", "Sweet potatoes", "Fruits", "Whole grain bread", "Pasta"], "label": "Favorite carb sources"},
-                    "favorite_vegetables": {"type": "multiselect", "options": ["Leafy greens", "Broccoli", "Bell peppers", "Carrots", "Tomatoes", "Cucumber", "Zucchini"], "label": "Favorite vegetables"},
-                    "disliked_foods": {"type": "multiselect", "options": ["Fish", "Eggs", "Dairy", "Spicy foods", "Leafy greens", "Beans", "Nuts", "None"], "label": "Foods you dislike"}
-                },
-                "why": "Sustainability is built on enjoyment. Build plan around foods you love."
-            },
-            {
-                "id": "meal_structure",
-                "section": "Preferences & Fine-Tuning",
-                "question": "What meal structure and timing works best for you?",
-                "type": "form",
-                "fields": {
-                    "meal_preference": {"type": "selectbox", "options": ["3 larger meals", "5-6 smaller meals", "2 larger meals + snacks", "Flexible timing"], "label": "Preferred meal structure"},
-                    "breakfast_timing": {"type": "selectbox", "options": ["Early (6-7am)", "Mid-morning (8-9am)", "Late morning (10-11am)", "I skip breakfast"], "label": "Breakfast preference"},
-                    "largest_meal": {"type": "selectbox", "options": ["Breakfast", "Lunch", "Dinner", "No preference"], "label": "Preferred largest meal"}
-                },
-                "why": "Tailors schedule to your body's natural hunger cues and preferences."
-            },
-            {
-                "id": "success_definition",
-                "section": "Preferences & Fine-Tuning",
-                "question": "How will we know this nutrition plan is working for you? What will success look and feel like?",
-                "type": "multiselect",
-                "options": [
-                    "I won't feel bloated after meals",
-                    "I'll have stable energy throughout the day",
-                    "I'll sleep better at night",
-                    "My gym performance will improve",
-                    "I'll feel more confident about my body",
-                    "My mood will be more stable",
-                    "I'll have better mental clarity",
-                    "My digestion will improve",
-                    "I'll feel stronger and more energetic"
-                ],
-                "why": "Sets personalized metrics for success beyond just weight loss."
-            }
-        ]
+    def _get_essential_questions(self):
+        return [{'id': 'primary_outcome',
+          'section': 'Foundation & Core Objectives',
+          'question': 'What is your fitness goal?',
+          'type': 'selectbox',
+          'options': ['I want to have stable energy all day',
+                      'I want to reduce bloating and digestive issues',
+                      'I need to fuel my workouts to build muscle',
+                      'I need to manage my blood sugar',
+                      'I want to improve my athletic performance',
+                      'I want to lose body fat while maintaining muscle',
+                      'I want to improve my overall health markers',
+                      'I want to have better mental clarity and focus'],
+          'why': 'This defines our target. Fueling for athletic performance is vastly '
+                 'different from eating to improve digestive health.'},
+         {'id': 'quantitative_baseline',
+          'section': 'Foundation & Core Objectives',
+          'question': 'Enter your body measurements',
+          'type': 'form',
+          'fields': {'height_cm': {'type': 'number',
+                                   'min': 140,
+                                   'max': 220,
+                                   'label': 'Height (cm)'},
+                     'weight_kg': {'type': 'number',
+                                   'min': 40,
+                                   'max': 200,
+                                   'label': 'Weight (kg)'},
+                     'age': {'type': 'number', 'min': 18, 'max': 80, 'label': 'Age'},
+                     'biological_sex': {'type': 'selectbox',
+                                        'options': ['Male', 'Female'],
+                                        'label': 'Biological Sex'}},
+          'why': 'These are non-negotiable data points for calculating your baseline '
+                 'metabolic rate.'},
+         {'id': 'activity_performance',
+          'section': 'Lifestyle & Practical Realities',
+          'question': 'How physically active are you?',
+          'type': 'form',
+          'fields': {'workout_frequency': {'type': 'selectbox',
+                                           'options': ['No regular exercise',
+                                                       '1-2 times per week',
+                                                       '3-4 times per week',
+                                                       '5-6 times per week',
+                                                       'Daily'],
+                                           'label': 'Workout frequency'},
+                     'daily_activity': {'type': 'selectbox',
+                                        'options': ['Desk job, mostly sedentary',
+                                                    'Some walking/standing',
+                                                    'Moderately active job',
+                                                    'Very active job'],
+                                        'label': 'Daily activity level'}},
+          'why': 'Links nutrition to fitness plan. Need to calculate energy expenditure for '
+                 'proper fueling.'},
+         {'id': 'food_preferences',
+          'section': 'Preferences & Fine-Tuning',
+          'question': 'Select your dietary preference and optional favourites',
+          'type': 'form',
+          'fields': {'dietary_preference': {'type': 'selectbox',
+                                            'label': 'Dietary Preference',
+                                            'options': ['Vegetarian',
+                                                        'Non-Vegetarian',
+                                                        'Eggetarian',
+                                                        'Vegan']},
+                     'favorite_proteins': {'type': 'multiselect',
+                                           'options': ['Chicken',
+                                                       'Fish',
+                                                       'Eggs',
+                                                       'Greek yogurt',
+                                                       'Beans/legumes',
+                                                       'Tofu',
+                                                       'Lean beef',
+                                                       'Turkey',
+                                                       'Paneer',
+                                                       'Mutton',
+                                                       'Soya chunks',
+                                                       'Lentils',
+                                                       'Chickpeas'],
+                                           'label': 'Favourite proteins (optional)'},
+                     'favorite_carbs': {'type': 'multiselect',
+                                        'options': ['Rice',
+                                                    'Oats',
+                                                    'Quinoa',
+                                                    'Sweet potatoes',
+                                                    'Fruits',
+                                                    'Whole grain bread',
+                                                    'Pasta',
+                                                    'Chapati',
+                                                    'Ragi',
+                                                    'Millets',
+                                                    'Idli',
+                                                    'Dosa',
+                                                    'Poha',
+                                                    'Upma'],
+                                        'label': 'Favourite foods (optional)'},
+                     'favorite_vegetables': {'type': 'multiselect',
+                                             'options': ['Leafy greens',
+                                                         'Broccoli',
+                                                         'Bell peppers',
+                                                         'Carrots',
+                                                         'Tomatoes',
+                                                         'Cucumber',
+                                                         'Zucchini'],
+                                             'label': 'Favourite vegetables (optional)'},
+                     'disliked_foods': {'type': 'multiselect',
+                                        'options': ['Fish',
+                                                    'Eggs',
+                                                    'Dairy',
+                                                    'Spicy foods',
+                                                    'Leafy greens',
+                                                    'Beans',
+                                                    'Nuts',
+                                                    'Chicken',
+                                                    'Mutton',
+                                                    'Turkey',
+                                                    'Tofu',
+                                                    'None'],
+                                        'label': 'Foods to avoid (optional)'}},
+          'why': 'Sustainability is built on enjoyment. Build plan around foods you love.'},
+         {'id': 'medical_conditions',
+          'section': 'Foundation & Core Objectives',
+          'question': 'Do you have any medical or dietary restrictions?',
+          'type': 'multiselect',
+          'options': ['None',
+                      'Diabetes (Type 1 or 2)',
+                      'PCOS',
+                      'IBS or digestive issues',
+                      'Thyroid issues',
+                      'High cholesterol',
+                      'Lactose intolerance',
+                      'Gluten sensitivity/Celiac',
+                      'Food allergies (nuts, shellfish, etc.)',
+                      'Currently pregnant',
+                      'Currently breastfeeding',
+                      'Taking medications regularly',
+                      'Taking supplements regularly',
+                      'Other medical conditions'],
+          'why': 'Most critical question for safety. Medical conditions require specific '
+                 'nutritional protocols.'},
+         {'id': 'meal_structure',
+          'section': 'Preferences & Fine-Tuning',
+          'question': 'How would you like your meal plan?',
+          'type': 'form',
+          'fields': {'meal_preference': {'type': 'selectbox',
+                                         'options': ['3 larger meals',
+                                                     '4 meals',
+                                                     '5-6 smaller meals'],
+                                         'label': 'Preferred meal structure'},
+                     'breakfast_timing': {'type': 'selectbox',
+                                          'options': ['Early (6-7am)',
+                                                      'Mid-morning (8-9am)',
+                                                      'Late morning (10-11am)'],
+                                          'label': 'Breakfast preference'},
+                     'weekly_budget': {'type': 'selectbox',
+                                       'label': 'Food budget (optional)',
+                                       'options': ['No preference',
+                                                   'Low',
+                                                   'Medium',
+                                                   'High']},
+                     'prep_time_daily': {'type': 'selectbox',
+                                         'label': 'Daily cooking time (optional)',
+                                         'options': ['No preference',
+                                                     'Less than 15 minutes',
+                                                     '15-30 minutes',
+                                                     '30-60 minutes',
+                                                     '1-2 hours',
+                                                     '2+ hours']}},
+          'why': "Tailors schedule to your body's natural hunger cues and preferences."}]
 
 class MLNutritionEngine:
     """ML-powered nutrition optimization engine"""
@@ -255,43 +204,302 @@ class MLNutritionEngine:
         }
     
 
-    def generate_meal_recommendations(self, target_calories: int, meal_type: str) -> List[Dict]:
-        # COMPLETE_DIET_FIX
-        if meal_type.startswith("snack"):
-            recipes = [
-                {"name": "Yogurt and Fruit", "calories": 220,
-                 "protein": 15, "carbs": 30, "fat": 4,
-                 "prep_time": 5,
-                 "ingredients": ["Greek yogurt", "Banana"]},
-                {"name": "Apple and Peanut Butter", "calories": 250,
-                 "protein": 7, "carbs": 30, "fat": 12,
-                 "prep_time": 5,
-                 "ingredients": ["Apple", "Peanut butter"]},
-                {"name": "Eggs and Toast", "calories": 280,
-                 "protein": 16, "carbs": 25, "fat": 12,
-                 "prep_time": 10,
-                 "ingredients": ["Eggs", "Whole wheat bread"]}
+
+    # ADAPTIVE_DIET_ENGINE
+
+    # DIVERSE_MEAL_ENGINE_V3
+    def generate_meal_recommendations(
+        self, target_calories, meal_type,
+        analysis=None, target_protein=0
+    ):
+        analysis = analysis or {}
+        preferences = analysis.get("food_preferences", {})
+        cultural = analysis.get("social_context", {}).get(
+            "cultural_dietary", []
+        )
+        medical = analysis.get("medical_conditions", [])
+
+        preference = preferences.get(
+            "dietary_preference", "Non-Vegetarian"
+        )
+
+        if "Vegan" in cultural:
+            preference = "Vegan"
+        elif "Vegetarian" in cultural and preference != "Vegan":
+            preference = "Vegetarian"
+
+        if any(
+            any(word in x.lower() for word in [
+                "allerg", "gluten", "celiac", "pregnant",
+                "breastfeeding", "diabetes", "ibs",
+                "pcos", "thyroid", "cholesterol", "medication", "other medical"
+            ])
+            for x in medical
+        ):
+            return []
+
+        if any(x in cultural for x in ["Halal", "Kosher", "Other"]):
+            return []
+
+        # Name, ingredients, calories, protein, carbs,
+        # fat, preparation minutes, dietary category, cost tier.
+        proteins = [
+            ("Grilled Chicken", ["Chicken"], 210, 32, 0, 9, 20, "meat", 2),
+            ("Chicken Curry", ["Chicken", "Curry spices"], 240, 28, 8, 11, 30, "meat", 2),
+            ("Chicken Tikka", ["Chicken", "Yogurt", "Spices"], 220, 30, 5, 9, 25, "meat", 2),
+            ("Fish Curry", ["Fish", "Curry spices"], 220, 26, 6, 10, 25, "meat", 2),
+            ("Grilled Fish", ["Fish"], 190, 28, 0, 8, 20, "meat", 2),
+            ("Baked Salmon", ["Salmon"], 240, 27, 0, 14, 25, "meat", 3),
+            ("Mutton Curry", ["Mutton", "Curry spices"], 280, 25, 6, 17, 40, "meat", 3),
+            ("Turkey Roast", ["Turkey"], 190, 30, 0, 7, 25, "meat", 3),
+            ("Egg Bhurji", ["Eggs", "Tomatoes"], 210, 15, 5, 14, 12, "egg", 1),
+            ("Boiled Eggs", ["Eggs"], 155, 13, 1, 11, 10, "egg", 1),
+            ("Egg Curry", ["Eggs", "Curry spices"], 230, 15, 8, 15, 20, "egg", 1),
+            ("Vegetable Omelette", ["Eggs", "Spinach"], 200, 15, 5, 13, 10, "egg", 1),
+            ("Paneer Bhurji", ["Paneer", "Tomatoes"], 260, 18, 8, 18, 15, "dairy", 2),
+            ("Grilled Paneer", ["Paneer"], 250, 18, 4, 19, 15, "dairy", 2),
+            ("Greek Yogurt", ["Greek yogurt"], 130, 18, 9, 2, 2, "dairy", 2),
+            ("Dal Tadka", ["Lentils", "Spices"], 190, 12, 28, 4, 25, "plant", 1),
+            ("Chana Masala", ["Chickpeas", "Curry spices"], 230, 12, 35, 5, 25, "plant", 1),
+            ("Rajma Curry", ["Kidney beans", "Curry spices"], 220, 13, 34, 4, 30, "plant", 1),
+            ("Tofu Stir Fry", ["Tofu", "Vegetables"], 180, 18, 8, 9, 15, "plant", 2),
+            ("Soya Chunks Curry", ["Soya chunks", "Curry spices"], 220, 28, 15, 5, 20, "plant", 1),
+            ("Moong Dal", ["Moong lentils"], 180, 12, 30, 2, 20, "plant", 1),
+            ("Sprouted Moong", ["Cooked moong sprouts"], 130, 10, 20, 1, 10, "plant", 1),
+            ("Black Bean Salad", ["Black beans", "Tomatoes"], 180, 11, 30, 2, 10, "plant", 1),
+            ("Tofu Scramble", ["Tofu", "Spinach"], 190, 18, 7, 10, 12, "plant", 2)
+        ]
+
+        carbs = [
+            ("Steamed Rice", ["Rice"], 205, 4, 45, 0, 15, "plant", 1),
+            ("Brown Rice", ["Brown rice"], 215, 5, 45, 2, 25, "plant", 1),
+            ("Chapati", ["Whole wheat flour"], 200, 6, 40, 2, 15, "plant", 1),
+            ("Ragi Mudde", ["Ragi flour"], 200, 5, 42, 1, 15, "plant", 1),
+            ("Quinoa", ["Quinoa"], 220, 8, 39, 4, 20, "plant", 2),
+            ("Sweet Potato", ["Sweet potato"], 180, 3, 41, 0, 15, "plant", 1),
+            ("Millet Rice", ["Millets"], 210, 6, 42, 2, 20, "plant", 1),
+            ("Whole Wheat Toast", ["Whole wheat bread"], 160, 6, 28, 2, 3, "plant", 1),
+            ("Vegetable Poha", ["Rice flakes", "Peas"], 220, 5, 40, 5, 15, "plant", 1),
+            ("Oats", ["Oats"], 180, 6, 30, 4, 5, "plant", 1),
+            ("Idli", ["Rice", "Lentils"], 180, 6, 36, 1, 15, "plant", 1),
+            ("Plain Dosa", ["Rice", "Lentils", "Oil"], 220, 5, 36, 6, 10, "plant", 1),
+            ("Upma", ["Semolina", "Vegetables"], 230, 6, 40, 6, 15, "plant", 1),
+            ("Whole Wheat Pasta", ["Whole wheat pasta"], 210, 8, 40, 2, 15, "plant", 2)
+        ]
+
+        sides = [
+            ("Cucumber Salad", ["Cucumber", "Tomatoes"], 40, 2, 8, 0, 5, "plant", 1),
+            ("Sauteed Spinach", ["Spinach", "Oil"], 70, 3, 5, 5, 8, "plant", 1),
+            ("Mixed Vegetables", ["Carrots", "Beans", "Peas"], 90, 4, 16, 1, 10, "plant", 1),
+            ("Broccoli", ["Broccoli"], 50, 4, 9, 0, 8, "plant", 2),
+            ("Carrot Salad", ["Carrots", "Lemon"], 45, 1, 10, 0, 5, "plant", 1),
+            ("Tomato Salad", ["Tomatoes"], 35, 2, 7, 0, 5, "plant", 1),
+            ("Banana", ["Banana"], 105, 1, 27, 0, 1, "plant", 1),
+            ("Apple", ["Apple"], 95, 0, 25, 0, 1, "plant", 1),
+            ("Curd", ["Curd"], 90, 5, 7, 5, 1, "dairy", 1),
+            ("Papaya", ["Papaya"], 60, 1, 15, 0, 2, "plant", 1)
+        ]
+
+        allowed = {
+            "Vegetarian": {"plant", "dairy"},
+            "Vegan": {"plant"},
+            "Eggetarian": {"plant", "dairy", "egg"},
+            "Non-Vegetarian": {"plant", "dairy", "egg", "meat"}
+        }.get(preference, {"plant"})
+
+        favorites = (
+            preferences.get("favorite_proteins", []) +
+            preferences.get("favorite_carbs", []) +
+            preferences.get("favorite_vegetables", [])
+        )
+
+        aliases = {
+            "fish": ["fish", "salmon"],
+            "dairy": ["milk", "yogurt", "paneer", "curd", "cheese"],
+            "beans/legumes": ["beans", "lentils", "chickpeas", "moong"],
+            "beans": ["beans", "lentils", "chickpeas", "moong"],
+            "nuts": ["almond", "peanut", "cashew", "nuts"],
+            "leafy greens": ["spinach", "greens"],
+            "fruits": ["apple", "banana", "papaya"],
+            "spicy foods": ["curry", "spices"],
+            "sweet potatoes": ["sweet potato"],
+            "whole grain bread": ["whole wheat bread"]
+        }
+
+        def matches(text, item):
+            return any(
+                word in text
+                for word in aliases.get(item.lower(), [item.lower()])
+            )
+
+        blocked = [
+            x for x in preferences.get("disliked_foods", [])
+            if x != "None"
+        ]
+
+        if "Lactose intolerance" in medical:
+            blocked.append("Dairy")
+
+        def eligible(item):
+            text = " ".join(item[1]).lower()
+            return (
+                item[7] in allowed
+                and not any(matches(text, x) for x in blocked)
+            )
+
+        proteins = [x for x in proteins if eligible(x)]
+        carbs = [x for x in carbs if eligible(x)]
+        sides = [x for x in sides if eligible(x)]
+
+        category = "snack" if meal_type.startswith("snack") else meal_type
+
+        if category == "breakfast":
+            carbs = [
+                x for x in carbs
+                if x[0] in [
+                    "Oats", "Idli", "Plain Dosa",
+                    "Vegetable Poha", "Upma",
+                    "Whole Wheat Toast", "Chapati"
+                ]
             ]
-        else:
-            recipes = self.recipe_database.get(meal_type, [])
+
+        if category == "snack":
+            carbs = [None] + [
+                x for x in carbs
+                if x[0] in ["Oats", "Whole Wheat Toast"]
+            ]
+
+        budget = analysis.get("budget", {}).get("weekly_budget", "")
+        prep = analysis.get("cooking_skills", {}).get(
+            "prep_time_daily", ""
+        )
+
+        max_prep = {
+            "Less than 15 minutes": 15,
+            "15-30 minutes": 30,
+            "30-60 minutes": 60,
+            "1-2 hours": 120,
+            "2+ hours": 180
+        }.get(prep, 60)
 
         scored = []
-        for recipe in recipes:
-            score = max(0, 1 - abs(
-                recipe["calories"] - target_calories
-            ) / max(target_calories, 1))
 
-            scored.append({**recipe, "fit_score": score})
+        for protein in proteins:
+            for carb in carbs:
+                for side in sides:
+                    parts = [x for x in [protein, carb, side] if x]
 
-        return sorted(
-            scored,
-            key=lambda x: x["fit_score"],
+                    base_cal = sum(x[2] for x in parts)
+                    base_pro = sum(x[3] for x in parts)
+                    base_carb = sum(x[4] for x in parts)
+                    base_fat = sum(x[5] for x in parts)
+
+                    ingredients = sorted({
+                        ingredient
+                        for part in parts
+                        for ingredient in part[1]
+                    })
+
+                    text = " ".join(ingredients).lower()
+
+                    ratio = round(
+                        max(0.5, min(2.5,
+                            target_calories / max(base_cal, 1)
+                        )), 2
+                    )
+
+                    calories = round(base_cal * ratio)
+                    protein_g = round(base_pro * ratio)
+
+                    calorie_fit = max(
+                        0, 1 - abs(calories - target_calories)
+                        / max(target_calories, 1)
+                    )
+
+                    protein_fit = max(
+                        0, 1 - abs(protein_g - target_protein)
+                        / max(target_protein, 1)
+                    )
+
+                    favorite_fit = min(
+                        1, sum(matches(text, x) for x in favorites) / 3
+                    )
+
+                    prep_time = sum(x[6] for x in parts)
+                    cost = max(x[8] for x in parts)
+
+                    score = (
+                        0.40 * calorie_fit +
+                        0.35 * protein_fit +
+                        0.25 * favorite_fit
+                    )
+
+                    if prep_time > max_prep:
+                        score -= 0.15
+
+                    if "Under $50" in budget and cost > 1:
+                        score -= 0.15
+
+                    if preference == "Non-Vegetarian":
+                        if category in ("lunch", "dinner"):
+                            if protein[7] == "meat":
+                                score += 0.35
+                        elif protein[7] == "egg":
+                            score += 0.10
+
+                    if preference == "Eggetarian" and protein[7] == "egg":
+                        score += 0.15
+
+                    name = " + ".join(x[0] for x in parts)
+
+                    scored.append({
+                        "name": name + f" ({ratio:.2f}x serving)",
+                        "base_name": name,
+                        "protein_source": protein[0],
+                        "dietary_category": protein[7],
+                        "calories": calories,
+                        "protein": protein_g,
+                        "carbs": round(base_carb * ratio),
+                        "fat": round(base_fat * ratio),
+                        "prep_time": prep_time,
+                        "ingredients": ingredients,
+                        "portion_multiplier": ratio,
+                        "fit_score": max(0, min(1, score)),
+                        "_ranking_score": score
+                    })
+
+        scored.sort(
+            key=lambda x: x["_ranking_score"],
             reverse=True
-        )[:3]
+        )
+
+        # Prioritize meat-based main meals when requested.
+        if preference == "Non-Vegetarian" and category in ("lunch", "dinner"):
+            meat = [x for x in scored if x["dietary_category"] == "meat"]
+            if meat:
+                scored = meat
+
+        # Retain a diverse pool instead of three fixed meals.
+        diverse = []
+        counts = {}
+
+        for item in scored:
+            source = item["protein_source"]
+
+            if counts.get(source, 0) >= 12:
+                continue
+
+            diverse.append(item)
+            counts[source] = counts.get(source, 0) + 1
+
+            if len(diverse) >= 120:
+                break
+
+        return diverse
 
 
 class PersonalizedDietGenerator:
-    """Generate highly personalized diet plans based on 15-question assessment"""
+    """Generate highly personalized diet plans based on 6-question assessment"""
     
     def __init__(self, responses: Dict):
         self.responses = responses
@@ -319,6 +527,73 @@ class PersonalizedDietGenerator:
         return diet_plan
     
     def _analyze_responses(self) -> Dict:
+
+        # COMBINED_SHORT_DIET_V1
+        from copy import deepcopy
+
+        self.responses = deepcopy(self.responses)
+
+        meal = self.responses.get("meal_structure", {})
+        food = self.responses.get("food_preferences", {})
+
+        preference = food.get(
+            "dietary_preference", "Vegetarian"
+        )
+
+        meat = {
+            "Chicken", "Fish", "Mutton", "Turkey",
+            "Lean beef", "Beef", "Pork"
+        }
+
+        dairy = {
+            "Paneer", "Greek yogurt", "Curd",
+            "Milk", "Cheese", "Dairy"
+        }
+
+        excluded = set()
+
+        if preference != "Non-Vegetarian":
+            excluded.update(meat)
+
+        if preference in ("Vegetarian", "Vegan"):
+            excluded.add("Eggs")
+
+        if preference == "Vegan":
+            excluded.update(dairy)
+
+        food["favorite_proteins"] = [
+            x for x in food.get("favorite_proteins", [])
+            if x not in excluded
+        ]
+
+        self.responses["food_preferences"] = food
+
+        budget_map = {
+            "Low": "Under $50",
+            "Medium": "$50-100",
+            "High": "$150-200",
+            "No preference": ""
+        }
+
+        self.responses.setdefault(
+            "financial_framework", {}
+        )["weekly_budget"] = budget_map.get(
+            meal.get("weekly_budget", "No preference"), ""
+        )
+
+        prep = meal.get("prep_time_daily", "No preference")
+
+        self.responses.setdefault(
+            "cooking_reality", {}
+        )["prep_time_daily"] = (
+            "2+ hours" if prep == "No preference" else prep
+        )
+
+        self.responses.setdefault("hydration_status", {})
+        self.responses.setdefault("social_cultural_context", {})
+        self.responses.setdefault("hunger_energy_patterns", {})
+        self.responses.setdefault("success_definition", [])
+
         """Analyze user responses to determine plan parameters"""
         
         # Extract key information
@@ -342,8 +617,13 @@ class PersonalizedDietGenerator:
         workout_freq = activity.get("workout_frequency", "No regular exercise")
         daily_activity = activity.get("daily_activity", "Desk job, mostly sedentary")
         
-        if "No regular exercise" in workout_freq and "sedentary" in daily_activity:
-            activity_multiplier = 1.2
+        if "No regular exercise" in workout_freq:
+            activity_multiplier = {
+                "Desk job, mostly sedentary": 1.2,
+                "Some walking/standing": 1.375,
+                "Moderately active job": 1.55,
+                "Very active job": 1.725
+            }.get(daily_activity, 1.2)
         elif "1-2 times" in workout_freq:
             activity_multiplier = 1.375
         elif "3-4 times" in workout_freq:
@@ -359,6 +639,9 @@ class PersonalizedDietGenerator:
         if "stable energy" in primary_goal.lower():
             calorie_target = int(tdee)
             focus = "energy_stability"
+        elif "lose body fat" in primary_goal.lower():
+            calorie_target = int(tdee - 300) if age >= 18 else int(tdee)
+            focus = "fat_loss"
         elif "muscle" in primary_goal.lower():
             calorie_target = int(tdee + 300)
             focus = "muscle_building"
@@ -398,6 +681,7 @@ class PersonalizedDietGenerator:
             "muscle_building": "Muscle Building & Performance Nutrition", 
             "performance": "Athletic Performance & Recovery",
             "blood_sugar": "Blood Sugar Management & Metabolic Health",
+            "fat_loss": "Fat Loss & Muscle Maintenance",
             "general_health": "Comprehensive Health & Wellness"
         }
         
@@ -425,7 +709,9 @@ class PersonalizedDietGenerator:
         focus = analysis["focus"]
         
         # Protein targets based on goals and activity
-        if focus == "muscle_building":
+        if focus == "fat_loss":
+            protein_per_kg = 1.8
+        elif focus == "muscle_building":
             protein_per_kg = 2.2
         elif focus == "performance":
             protein_per_kg = 2.0
@@ -491,36 +777,71 @@ class PersonalizedDietGenerator:
         return structure
     
 
+
     def _create_weekly_meals(self, analysis: Dict) -> Dict:
         targets = self._calculate_nutrition_targets(analysis)
         structure = self._design_meal_structure(analysis)
+
         weekly_recommendations = {}
         ingredients = set()
+        used = set()
+        source_counts = {}
+        pools = {}
 
         days = [
             "Monday", "Tuesday", "Wednesday",
             "Thursday", "Friday", "Saturday", "Sunday"
         ]
 
-        for day_index, day in enumerate(days):
+        # Generate each meal pool once.
+        for meal_type, details in structure.items():
+            if not isinstance(details, dict):
+                continue
+
+            fraction = details["calories_percent"] / 100
+            calories = int(targets["daily_calories"] * fraction)
+            protein = round(targets["protein_g"] * fraction, 1)
+
+            pools[meal_type] = (
+                calories,
+                protein,
+                self.ml_engine.generate_meal_recommendations(
+                    calories, meal_type, analysis, protein
+                )
+            )
+
+        for day in days:
             daily_meals = {}
 
-            for meal_type, details in structure.items():
-                if not isinstance(details, dict):
-                    continue
+            for meal_type, (calories, protein, pool) in pools.items():
 
-                fraction = details["calories_percent"] / 100
-                calories = int(targets["daily_calories"] * fraction)
-                protein = round(targets["protein_g"] * fraction, 1)
+                available = [
+                    x for x in pool
+                    if x["base_name"] not in used
+                ] or pool
 
-                recommendations = self.ml_engine.generate_meal_recommendations(
-                    calories, meal_type
+                ranked = sorted(
+                    available,
+                    key=lambda x: (
+                        x["_ranking_score"]
+                        - 0.10 * source_counts.get(
+                            x["protein_source"], 0
+                        )
+                        + random.uniform(0, 0.08)
+                    ),
+                    reverse=True
                 )
 
-                selected = (
-                    recommendations[day_index % len(recommendations)]
-                    if recommendations else None
-                )
+                recommendations = ranked[:3]
+                selected = recommendations[0] if recommendations else None
+
+                if selected:
+                    used.add(selected["base_name"])
+
+                    source = selected["protein_source"]
+                    source_counts[source] = source_counts.get(source, 0) + 1
+
+                    ingredients.update(selected["ingredients"])
 
                 daily_meals[meal_type] = {
                     "nutritional_target": {
@@ -531,18 +852,18 @@ class PersonalizedDietGenerator:
                     "selected_recipe": selected
                 }
 
-                if selected:
-                    ingredients.update(selected["ingredients"])
-
             weekly_recommendations[day] = daily_meals
 
         return {
             "ml_powered_recommendations": weekly_recommendations,
             "smart_shopping_list": sorted(ingredients),
             "meal_prep_tips": [
-                "Batch cook proteins on weekends",
-                "Prepare vegetables in advance",
-                "Use meal containers for portion control"
+                "Prepare ingredients for the upcoming week",
+                "Rotate protein sources and vegetables",
+                "Use portion multipliers as approximate guidance",
+                "Nutrition values and preparation times are estimates",
+                "Verify ingredients and dietary restrictions",
+                "Medical restrictions may require professional review"
             ]
         }
 
@@ -754,90 +1075,14 @@ class PersonalizedDietGenerator:
         return tips
 
 def main():
-    """Main diet planner interface with 15-question assessment"""
+    """Main diet planner interface with 6-question assessment"""
     
     # Add custom CSS for better readability
-    st.markdown("""
-    <style>
-        /* Improve selectbox and multiselect readability */
-        .stSelectbox label, .stMultiSelect label {
-            color: #FFFFFF !important;
-            font-weight: 500 !important;
-            font-size: 1rem !important;
-        }
-        
-        /* Selectbox dropdown options */
-        .stSelectbox div[data-baseweb="select"] > div {
-            background-color: #1E1E1E !important;
-            color: #FFFFFF !important;
-        }
-        
-        /* Dropdown menu items */
-        [data-baseweb="menu"] {
-            background-color: #2D2D2D !important;
-        }
-        
-        [data-baseweb="menu"] li {
-            color: #FFFFFF !important;
-            background-color: #2D2D2D !important;
-        }
-        
-        [data-baseweb="menu"] li:hover {
-            background-color: #3D3D3D !important;
-            color: #00D9FF !important;
-        }
-        
-        /* Selected option in dropdown */
-        .stSelectbox div[data-baseweb="select"] span {
-            color: #FFFFFF !important;
-        }
-        
-        /* Multiselect options */
-        .stMultiSelect div[data-baseweb="select"] > div {
-            background-color: #1E1E1E !important;
-            color: #FFFFFF !important;
-        }
-        
-        .stMultiSelect span {
-            color: #FFFFFF !important;
-        }
-        
-        /* Text input and text area */
-        .stTextInput input, .stTextArea textarea {
-            color: #FFFFFF !important;
-            background-color: #1E1E1E !important;
-        }
-        
-        /* Number input */
-        .stNumberInput input {
-            color: #FFFFFF !important;
-            background-color: #1E1E1E !important;
-        }
-        
-        /* Slider labels and values */
-        .stSlider label, .stSlider div {
-            color: #FFFFFF !important;
-        }
-        
-        /* Question text */
-        h3, h4 {
-            color: #FFFFFF !important;
-        }
-        
-        /* Make sure all paragraph text is readable */
-        p, span, div {
-            color: #E0E0E0 !important;
-        }
-        
-        /* Caption text */
-        .caption {
-            color: #B0B0B0 !important;
-        }
-    </style>
-    """, unsafe_allow_html=True)
+    from ui_utils import apply_legendary_styles
+    apply_legendary_styles()
     
     st.title("🥗 Advanced Diet Planner")
-    st.markdown("*World-class personalized nutrition plans based on 15 essential questions*")
+    st.markdown("*World-class personalized nutrition plans based on 6 essential questions*")
     
     # Initialize recommendation engine
     engine = DietRecommendationEngine()
@@ -846,69 +1091,25 @@ def main():
 
     # QUICK_DEMO_MODE
     if st.button("⚡ Quick Demo - Generate Diet Plan", key="quick_diet_demo"):
-        demo_responses = {
-            "primary_outcome": "I need to fuel my workouts to build muscle",
-            "quantitative_baseline": {
-                "height_cm": 175,
-                "weight_kg": 75,
-                "age": 22,
-                "biological_sex": "Male",
-                "body_fat_percentage": 20
-            },
-            "medical_conditions": ["None"],
-            "typical_day_eating": "Oats, eggs, rice, chicken, vegetables and fruits",
-            "hunger_energy_patterns": {
-                "most_hungry_time": "Evening",
-                "highest_energy": "Early morning",
-                "energy_crash_time": "After lunch",
-                "common_cravings": ["Sweet foods"]
-            },
-            "hydration_status": {
-                "water_glasses": 8,
-                "coffee_cups": 1,
-                "tea_cups": 1,
-                "alcohol_weekly": 0,
-                "soda_daily": 0
-            },
-            "cooking_reality": {
-                "cooking_skill": 5,
-                "cooking_enjoyment": 6,
-                "prep_time_daily": "30-60 minutes"
-            },
-            "social_cultural_context": {
-                "eating_situation": "With family/partner",
-                "restaurant_frequency": "1-2 times per week",
-                "social_events": "Weekly",
-                "cultural_dietary": ["Asian cuisine preference"]
-            },
-            "financial_framework": {
-                "weekly_budget": "$50-100",
-                "shopping_preference": ["Standard supermarket"]
-            },
-            "activity_performance": {
-                "workout_frequency": "3-4 times per week",
-                "workout_type": ["Weight training", "Cardio"],
-                "workout_duration": "30-60 min",
-                "daily_activity": "Some walking/standing"
-            },
-            "food_relationship": "Food is both fuel and enjoyment in balance",
-            "diet_history": "No previous structured diet.",
-            "food_preferences": {
-                "favorite_proteins": ["Chicken", "Eggs", "Beans/legumes"],
-                "favorite_carbs": ["Rice", "Oats", "Fruits"],
-                "favorite_vegetables": ["Carrots", "Tomatoes", "Cucumber"],
-                "disliked_foods": ["None"]
-            },
-            "meal_structure": {
-                "meal_preference": "3 larger meals",
-                "breakfast_timing": "Mid-morning (8-9am)",
-                "largest_meal": "Lunch"
-            },
-            "success_definition": [
-                "My gym performance will improve",
-                "I'll feel stronger and more energetic"
-            ]
-        }
+        demo_responses = {'primary_outcome': 'I need to fuel my workouts to build muscle',
+         'quantitative_baseline': {'age': 22,
+                                   'height_cm': 175,
+                                   'weight_kg': 75,
+                                   'biological_sex': 'Male'},
+         'activity_performance': {'workout_frequency': '3-4 times per week',
+                                  'daily_activity': 'Some walking/standing'},
+         'food_preferences': {'dietary_preference': 'Non-Vegetarian',
+                              'favorite_proteins': [],
+                              'favorite_carbs': [],
+                              'favorite_vegetables': [],
+                              'disliked_foods': []},
+         'medical_conditions': ['None'],
+         'meal_structure': {'meal_preference': '3 larger meals',
+                            'breakfast_timing': 'Mid-morning (8-9am)',
+                            'weekly_budget': 'No preference',
+                            'prep_time_daily': 'No preference'}}
+
+        st.session_state["quick_diet_responses"] = demo_responses
 
         with st.spinner("Generating demo diet plan..."):
             st.session_state["quick_diet_plan"] = PersonalizedDietGenerator(
@@ -918,11 +1119,38 @@ def main():
 
     if st.session_state.get("quick_diet_plan") is not None:
         st.success("Demo Diet Plan - Fictional sample profile")
-        st.caption("Age: 22 | Weight: 75 kg | Height: 175 cm | Goal: Muscle building")
 
         if st.button("Exit Demo Mode", key="exit_diet_demo"):
             st.session_state.pop("quick_diet_plan", None)
+            st.session_state.pop("quick_diet_responses", None)
             st.rerun()
+
+        from planner_profile_editor import edit_planner_profile
+
+        responses = st.session_state.get("quick_diet_responses")
+
+        if responses is not None:
+            updated = edit_planner_profile(
+                engine.questions,
+                responses,
+                "demo_diet_profile"
+            )
+
+            if updated is not None:
+                try:
+                    with st.spinner("Updating your plan..."):
+                        new_plan = PersonalizedDietGenerator(
+                            updated
+                        ).generate_diet_plan()
+
+                    st.session_state["quick_diet_responses"] = updated
+                    st.session_state["quick_diet_plan"] = new_plan
+                    st.success("Profile and plan updated successfully!")
+
+                except Exception:
+                    st.error("Unable to update plan. Check your answers.")
+        else:
+            st.info("Click Quick Demo again to load the editable profile.")
 
         display_diet_plan(st.session_state["quick_diet_plan"])
         return
@@ -942,7 +1170,7 @@ def main():
         As a world-renowned dietitian, I believe a nutrition plan is not a set of rules to follow, 
         but a **personalized blueprint** for nourishing your unique body and life.
         
-        **Why 15 Questions?**
+        **Why 6 Questions?**
         - Generic plans are destined to fail
         - Your body, lifestyle, and goals are unique
         - Every recommendation will be tailored specifically to YOU
@@ -1102,6 +1330,27 @@ def main():
                 status_placeholder.empty()
         
         # Display the plan
+
+        from planner_profile_editor import edit_planner_profile
+
+        updated = edit_planner_profile(
+            engine.questions,
+            st.session_state.diet_responses,
+            "diet_profile"
+        )
+
+        if updated is not None:
+            try:
+                new_plan = PersonalizedDietGenerator(
+                    updated
+                ).generate_diet_plan()
+
+                st.session_state.diet_responses = updated
+                st.session_state.diet_plan = new_plan
+                st.success("Diet plan updated successfully!")
+            except Exception:
+                st.error("Unable to update plan. Check your answers.")
+
         display_diet_plan(st.session_state.diet_plan)
         
         # Save plan
@@ -1421,6 +1670,22 @@ def display_diet_plan(plan: Dict):
                                 st.markdown("**Ingredients:**")
                                 for ingredient in recipe['ingredients']:
                                     st.write(f"• {ingredient}")
+                                # FOREVER_FIT_PREPARATION_DISPLAY_V1
+                                from meal_preparation import get_meal_preparation
+                                st.markdown("**👨‍🍳 How to Prepare**")
+                                for guide in get_meal_preparation(recipe):
+                                    st.markdown(f"**{guide['dish']}**")
+                                    if guide["steps"]:
+                                        st.markdown("\n".join(
+                                            f"{number}. {instruction}"
+                                            for number, instruction in enumerate(guide["steps"], start=1)
+                                        ))
+                                    else:
+                                        st.caption("A preparation guide is not yet available for this dish.")
+                                st.caption(
+                                    "Use the listed meal ingredients and water as needed. "
+                                    "Soaking, fermentation and marination may take additional time."
+                                )
                     st.divider()
         
         # Show shopping list
